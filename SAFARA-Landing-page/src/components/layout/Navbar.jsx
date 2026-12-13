@@ -18,6 +18,8 @@ export default function Navbar({ onOpenAuth }) {
         
         {/* Desktop Links */}
         <div className="nav-links" style={{ display: 'none' }} id="desktop-nav">
+          <a href={appLinks.smartPlanning} aria-label="Smart Planning">Plan Trip</a>
+          <a href={appLinks.safetyCenter} aria-label="Safety Center">Safety</a>
           <a href={appLinks.travelCommunity} aria-label="Community">Community</a>
           <a href="#login" onClick={(event) => openAuth(event, 'login')} aria-label="Sign in">Sign In</a>
           <a href="#register" onClick={(event) => openAuth(event, 'register')} className="btn-primary" aria-label="Register">Register</a>

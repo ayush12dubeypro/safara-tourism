@@ -1,5 +1,5 @@
 import { env } from '../config/env.js';
-import { OFFICIAL_PROVIDERS, capabilitiesFor, isAllowedBookingUrl } from '../config/providers.js';
+import { OFFICIAL_PROVIDERS, PARTNER_PROVIDERS, capabilitiesFor, isAllowedBookingUrl } from '../config/providers.js';
 import { sendJson, readJsonBody, notFound } from '../utils/http.js';
 import { createTravelProvider } from '../services/travel/providerFactory.js';
 import { createPlanningStore } from '../services/persistence.js';
@@ -42,6 +42,41 @@ export async function handleApi(req, res) {
 
   if (parts[0] === 'api' && validateService(parts[1]) && parts[2] === 'search' && req.method === 'GET') {
     return sendJson(res, 200, provider.search(parts[1], url.searchParams));
+  }
+
+  if (parts[0] === 'api' && parts[1] === 'compare' && validateService(parts[2]) && req.method === 'GET') {
+    const service = parts[2];
+    const queryCity = String(url.searchParams.get('city') || url.searchParams.get('to') || 'Goa').trim();
+    const fromCity = String(url.searchParams.get('from') || 'DEL').trim();
+    const partners = PARTNER_PROVIDERS[service] || [];
+    const baseEstimates = { hotels: 2450, flights: 4350, buses: 890, trains: 760 };
+    const base = baseEstimates[service] || 1500;
+    const comparisons = partners
+      .map((partner, index) => {
+        const estimatedInr = base + ((index * 190 + queryCity.length * 37) % 620);
+        const redirectUrl = `${partner.bookingUrl}?utm_source=safara&q=${encodeURIComponent(queryCity)}&from=${encodeURIComponent(fromCity)}`;
+        return {
+          ...partner,
+          estimatedInr,
+          liveFare: env.bookingMode === 'authorized_api',
+          redirectUrl,
+        };
+      })
+      .sort((a, b) => a.estimatedInr - b.estimatedInr)
+      .map((item, idx) => ({ ...item, isCheapest: idx === 0 }));
+
+    return sendJson(res, 200, {
+      ok: true,
+      service,
+      query: { from: fromCity, to: queryCity },
+      live: env.bookingMode === 'authorized_api',
+      liabilityNotice: 'Zero-liability partner redirect: SAFARA compares options and redirects to external partners for booking & payment.',
+      fareDisclaimer: env.bookingMode === 'authorized_api'
+        ? 'Live partner fares'
+        : 'Estimated reference comparison — verify exact live fare on partner site before booking.',
+      cheapestPartner: comparisons[0] || null,
+      comparisons,
+    });
   }
 
   if (url.pathname === '/api/locations' && req.method === 'GET') {

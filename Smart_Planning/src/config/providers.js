@@ -1,22 +1,10 @@
 export const BOOKING_MODE = import.meta.env.VITE_BOOKING_MODE || 'demo';
 
 export const OFFICIAL_PROVIDERS = {
-  trains: {
-    name: 'IRCTC',
-    bookingUrl: 'https://www.irctc.co.in/',
-  },
-  flights: {
-    name: 'IRCTC Air',
-    bookingUrl: 'https://www.air.irctc.co.in/',
-  },
-  buses: {
-    name: 'IRCTC Bus',
-    bookingUrl: 'https://www.bus.irctc.co.in/',
-  },
-  hotels: {
-    name: 'IRCTC Hotels',
-    bookingUrl: 'https://hotels.irctc.co.in/',
-  },
+  trains: { name: 'IRCTC', bookingUrl: 'https://www.irctc.co.in/' },
+  flights: { name: 'MakeMyTrip Flights', bookingUrl: 'https://www.makemytrip.com/flights/' },
+  buses: { name: 'redBus', bookingUrl: 'https://www.redbus.in/' },
+  hotels: { name: 'MakeMyTrip Hotels', bookingUrl: 'https://www.makemytrip.com/hotels/' },
 };
 
 export const ALLOWED_BOOKING_HOSTS = [
@@ -26,6 +14,10 @@ export const ALLOWED_BOOKING_HOSTS = [
   'www.bus.irctc.co.in',
   'bus.irctc.co.in',
   'hotels.irctc.co.in',
+  'www.makemytrip.com',
+  'www.booking.com',
+  'www.goibibo.com',
+  'www.redbus.in',
 ];
 
 export const PROVIDER_CAPABILITIES = {

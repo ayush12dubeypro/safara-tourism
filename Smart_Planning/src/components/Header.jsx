@@ -15,6 +15,7 @@ const Header = () => {
         
         <nav className="hidden md:flex items-center gap-6">
           <Link to="/travel-planning" className="hover:text-white/80 transition-colors uppercase">Plan</Link>
+          <Link to="/booking/review" className="hover:text-white/80 transition-colors uppercase">Compare</Link>
           <Link to="/help" className="hover:text-white/80 transition-colors uppercase">Support</Link>
           <Link to="/pnr-status" className="hover:text-white/80 transition-colors uppercase">PNR</Link>
           <Link to="/train-status" className="hover:text-white/80 transition-colors uppercase">Status</Link>

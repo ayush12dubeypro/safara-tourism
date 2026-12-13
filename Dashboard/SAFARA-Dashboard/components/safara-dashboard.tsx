@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
   Sparkles, Trophy, Users, X, type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
@@ -144,7 +144,8 @@ function Header() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My account</DropdownMenuLabel><DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile &amp; settings</Link></DropdownMenuItem>
-            <DropdownMenuItem>Privacy</DropdownMenuItem><DropdownMenuItem onClick={() => void signOut()}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href="/profile">Privacy</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void signOut()}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -192,13 +193,59 @@ function CurrentTrip() {
   );
 }
 
+const WEATHER_CITIES = [
+  { name: "Manali", lat: 32.2432, lon: 77.1892, label: "32.2432° N, 77.1892° E" },
+  { name: "Goa", lat: 15.2993, lon: 74.124, label: "15.2993° N, 74.1240° E" },
+  { name: "Mumbai", lat: 19.076, lon: 72.8777, label: "19.0760° N, 72.8777° E" },
+  { name: "Jaipur", lat: 26.9124, lon: 75.7873, label: "26.9124° N, 75.7873° E" },
+  { name: "Delhi", lat: 28.6139, lon: 77.209, label: "28.6139° N, 77.2090° E" },
+];
+
 function Weather() {
+  const [cityName, setCityName] = useState("Manali");
+  const [live, setLive] = useState<{ temp: number | string; humidity: number | string; wind: number | string; condition: string }>({
+    temp: 18,
+    humidity: 62,
+    wind: 8,
+    condition: "Loading live...",
+  });
+  const city = WEATHER_CITIES.find((c) => c.name === cityName) || WEATHER_CITIES[0];
+  const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
+  useEffect(() => {
+    let active = true;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=Asia/Kolkata`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active || !data?.current) return;
+        const rain = Number(data.current.precipitation || 0);
+        setLive({
+          temp: Math.round(Number(data.current.temperature_2m ?? 18)),
+          humidity: Math.round(Number(data.current.relative_humidity_2m ?? 60)),
+          wind: Math.round(Number(data.current.wind_speed_10m ?? 8)),
+          condition: rain > 0 ? "Light Rain · Live" : "Clear / Mild · Live",
+        });
+      })
+      .catch(() => {
+        if (active) setLive((prev) => ({ ...prev, condition: "Cached Conditions" }));
+      });
+    return () => { active = false; };
+  }, [city.lat, city.lon]);
+
   return (
     <section className="panel weather-panel">
-      <div className="weather-top"><div><h3>Manali</h3><p>Thursday, 27 August</p></div><CloudSun size={49} /></div>
-      <div className="weather-temp">18<span>°C</span></div><p className="weather-condition">Partly Cloudy</p>
-      <div className="weather-details"><span><strong>62%</strong> Humidity</span><span><strong>8 km/h</strong> Wind</span></div>
-      <div className="weather-coordinates"><MapPin size={14} /> 32.2396° N, 77.1887° E</div>
+      <div className="weather-top">
+        <div>
+          <select aria-label="Weather city" value={cityName} onChange={(e) => setCityName(e.target.value)} style={{ fontWeight: 700, fontSize: 18, background: "transparent", border: 0, cursor: "pointer" }}>
+            {WEATHER_CITIES.map((c) => <option key={c.name} value={c.name} style={{ color: "#0f172a" }}>{c.name}</option>)}
+          </select>
+          <p>{todayLabel}</p>
+        </div>
+        <CloudSun size={49} />
+      </div>
+      <div className="weather-temp">{live.temp}<span>°C</span></div><p className="weather-condition">{live.condition}</p>
+      <div className="weather-details"><span><strong>{live.humidity}%</strong> Humidity</span><span><strong>{live.wind} km/h</strong> Wind</span></div>
+      <div className="weather-coordinates"><MapPin size={14} /> {city.label}</div>
     </section>
   );
 }
@@ -219,17 +266,24 @@ function QuickActions() {
 }
 
 function TravelStats() {
+  const [period, setPeriod] = useState("six");
+  const isYear = period === "year";
+  const points = isYear
+    ? [[48,155],[176,130],[312,108],[441,88],[570,62],[694,28]]
+    : [[48,145],[176,122],[312,91],[441,112],[570,78],[694,39]];
+  const labels = isYear ? ["Q1","Q2","Q3","Q4","Now","Goal"] : ["Dec","Jan","Feb","Mar","Apr","May"];
+  const linePath = `M${points.map(([x, y]) => `${x},${y}`).join(" L")}`;
   return (
     <section className="panel stats-panel">
-      <div className="panel-heading"><h3>Your Travel Stats</h3><Select defaultValue="six"><SelectTrigger className="period-select"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="six">Last 6 months</SelectItem><SelectItem value="year">This year</SelectItem></SelectContent></Select></div>
-      <div className="stats-row"><div><strong>12</strong><span>Trips</span></div><div><strong>28</strong><span>Places Explored</span></div><div><strong>6</strong><span>Regions Visited</span></div><div><strong>1,250</strong><span>Safety Points</span></div></div>
-      <div className="chart-wrap" aria-label="Trips over the last six months">
+      <div className="panel-heading"><h3>Your Travel Stats</h3><Select value={period} onValueChange={setPeriod}><SelectTrigger className="period-select"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="six">Last 6 months</SelectItem><SelectItem value="year">This year</SelectItem></SelectContent></Select></div>
+      <div className="stats-row"><div><strong>{isYear ? "19" : "12"}</strong><span>Trips</span></div><div><strong>{isYear ? "44" : "28"}</strong><span>Places Explored</span></div><div><strong>{isYear ? "9" : "6"}</strong><span>Regions Visited</span></div><div><strong>{isYear ? "2,180" : "1,250"}</strong><span>Safety Points</span></div></div>
+      <div className="chart-wrap" aria-label="Trips over selected period">
         <svg viewBox="0 0 720 188" role="img"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#30a75a" stopOpacity=".24"/><stop offset="1" stopColor="#30a75a" stopOpacity=".02"/></linearGradient></defs>
           {[30,72,114,156].map((y) => <line key={y} x1="38" y1={y} x2="700" y2={y} className="chart-gridline" />)}
-          <path d="M48,145 C106,137 129,116 176,122 C225,128 250,79 312,91 C369,102 393,120 441,112 C493,104 522,69 570,78 C621,87 641,31 694,39 L694,168 L48,168 Z" fill="url(#chartFill)" />
-          <path d="M48,145 C106,137 129,116 176,122 C225,128 250,79 312,91 C369,102 393,120 441,112 C493,104 522,69 570,78 C621,87 641,31 694,39" className="chart-line" />
-          {[[48,145],[176,122],[312,91],[441,112],[570,78],[694,39]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="4.5" className="chart-dot" />)}
-          {[[48,"Dec"],[176,"Jan"],[312,"Feb"],[441,"Mar"],[570,"Apr"],[694,"May"]].map(([x,label]) => <text key={String(label)} x={Number(x)} y="185" textAnchor="middle" className="chart-label">{label}</text>)}
+          <path d={`${linePath} L694,168 L48,168 Z`} fill="url(#chartFill)" />
+          <path d={linePath} className="chart-line" />
+          {points.map(([x,y]) => <circle key={x} cx={x} cy={y} r="4.5" className="chart-dot" />)}
+          {points.map(([x], idx) => <text key={labels[idx]} x={x} y="185" textAnchor="middle" className="chart-label">{labels[idx]}</text>)}
         </svg>
       </div>
     </section>

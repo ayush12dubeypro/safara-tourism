@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { appLinks } from '../../config/appLinks';
 
 // TODO: Supply YouTube ID
 const YOUTUBE_VIDEO_ID = ""; 
@@ -54,10 +55,8 @@ export default function HowSafaraWorks() {
               cursor: isPlaying ? 'default' : 'pointer'
             }}
             onClick={() => {
-              if (YOUTUBE_VIDEO_ID && !isPlaying) {
+              if (!isPlaying) {
                 setIsPlaying(true);
-              } else if (!YOUTUBE_VIDEO_ID) {
-                console.warn("YouTube ID must be supplied.");
               }
             }}
           >
@@ -98,7 +97,7 @@ export default function HowSafaraWorks() {
                   </button>
                 </div>
               </>
-            ) : (
+            ) : YOUTUBE_VIDEO_ID ? (
               <iframe 
                 width="100%" 
                 height="100%" 
@@ -110,6 +109,37 @@ export default function HowSafaraWorks() {
                 loading="lazy"
                 style={{ position: 'absolute', top: 0, left: 0 }}
               ></iframe>
+            ) : (
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                padding: '2rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: '1rem',
+                color: 'white',
+                background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ fontSize: '1.25rem' }}>SAFARA Live Platform Tour</strong>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setIsPlaying(false); }}
+                    style={{ background: 'rgba(255,255,255,0.18)', border: 0, color: 'white', borderRadius: '999px', padding: '0.35rem 0.85rem', cursor: 'pointer' }}
+                  >
+                    Close
+                  </button>
+                </div>
+                <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>
+                  Jump straight into any live SAFARA module right now:
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <a href={appLinks.smartPlanning} className="btn-primary" style={{ textDecoration: 'none' }}>Smart Planning &amp; Nearby</a>
+                  <a href={appLinks.safetyCenter} style={{ background: '#dc2626', color: 'white', padding: '0.6rem 1rem', borderRadius: '999px', textDecoration: 'none', fontWeight: 600 }}>Safety Center &amp; Voice SOS</a>
+                  <a href={appLinks.travelCommunity} style={{ background: 'rgba(255,255,255,0.16)', color: 'white', padding: '0.6rem 1rem', borderRadius: '999px', textDecoration: 'none', fontWeight: 600 }}>Travel Community</a>
+                </div>
+              </div>
             )}
           </div>
         </div>

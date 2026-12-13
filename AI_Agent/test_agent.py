@@ -95,6 +95,27 @@ class TestSafaraLangGraphReActAgent(unittest.TestCase):
             self.assertIn("Churchgate", body["reply"])
             self.assertIn("0.9 km", body["reply"])
 
+    def test_tourism_only_search_guard_and_partner_compare(self):
+        non_tourism = self.client.post(
+            "/api/agent/chat",
+            json={"message": "Google search Python sorting algorithm"},
+        )
+        self.assertEqual(non_tourism.status_code, 200)
+        self.assertEqual(non_tourism.json()["trace"][0]["action"], "tourism_search")
+        self.assertIn("tourism", non_tourism.json()["reply"].lower())
+
+        with patch(
+            "main.fetch_json",
+            new=AsyncMock(return_value={"ok": True, "comparisons": [{"name": "MakeMyTrip Hotels", "estimatedInr": 2450, "isCheapest": True}]}),
+        ):
+            cmp_res = self.client.post(
+                "/api/agent/chat",
+                json={"message": "Compare cheapest hotels in Goa on MakeMyTrip"},
+            )
+            self.assertEqual(cmp_res.status_code, 200)
+            self.assertEqual(cmp_res.json()["trace"][0]["action"], "compare_partners")
+            self.assertIn("MakeMyTrip Hotels", cmp_res.json()["reply"])
+
 
 if __name__ == "__main__":
     unittest.main()

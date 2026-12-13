@@ -18,6 +18,8 @@ SMART_PLANNING_API_URL = os.getenv("SMART_PLANNING_API_URL", "http://127.0.0.1:3
 SAFETY_CENTER_API_URL = os.getenv("SAFETY_CENTER_API_URL", "http://127.0.0.1:5176").rstrip("/")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GOOGLE_CSE_API_KEY = os.getenv("GOOGLE_CSE_API_KEY", "").strip()
+GOOGLE_CSE_CX = os.getenv("GOOGLE_CSE_CX", "").strip()
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "auto").strip().lower()
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/chat").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip()
@@ -242,6 +244,61 @@ async def tool_find_nearby_places(query: str = "famous places", city: str = "Mar
     return f"Open Safety Center Live Monitoring map or Smart Planning to search nearby {query} locations in {city}."
 
 
+async def tool_tourism_search(query: str) -> str:
+    norm = normalize_text(query)
+    tourism_terms = (
+        "travel", "trip", "tour", "tourism", "hotel", "stay", "resort", "flight", "train", "bus",
+        "place", "visit", "landmark", "beach", "fort", "temple", "mountain", "food", "station",
+        "safety", "sos", "helpline", "weather", "itinerary", "plan", "goa", "mumbai", "jaipur",
+        "delhi", "kerala", "manali", "kashmir", "ladakh", "shimla", "marine drive", "makemytrip",
+        "booking", "irctc", "pnr", "distance", "nearby", "compare", "cheapest", "india",
+    )
+    if not any(term in norm for term in tourism_terms):
+        return (
+            "SAFARA is specialized for **tourism, travel planning, hotels, local food, and traveler safety only**. "
+            "Ask me about destinations, hotels, trains, nearby landmarks, weather, or safety!"
+        )
+    if GOOGLE_CSE_API_KEY and GOOGLE_CSE_CX:
+        try:
+            payload = await fetch_json(
+                "https://www.googleapis.com/customsearch/v1",
+                params={"key": GOOGLE_CSE_API_KEY, "cx": GOOGLE_CSE_CX, "q": f"{query} India tourism", "num": 4},
+            )
+            items = payload.get("items", []) if isinstance(payload, dict) else []
+            if items:
+                formatted = "; ".join(f"{it.get('title')}: {it.get('link')}" for it in items[:4])
+                return f"Google Tourism Search results: {formatted}"
+        except Exception:
+            pass
+    # Zero-cost fallback using Wikipedia Opensearch for tourism queries
+    try:
+        wiki = await fetch_json(
+            "https://en.wikipedia.org/w/api.php",
+            params={"action": "opensearch", "search": f"{query} tourism", "limit": 4, "namespace": 0, "format": "json"},
+            headers={"User-Agent": "SAFARA-ReAct-Agent/1.2"},
+        )
+        if isinstance(wiki, list) and len(wiki) >= 4 and wiki[1]:
+            titles = [f"{t} ({u})" for t, u in zip(wiki[1], wiki[3])]
+            return f"Tourism Search (Wikipedia free index): {'; '.join(titles)}"
+    except Exception:
+        pass
+    return "Explore destinations, hotels, and partner comparisons inside SAFARA Smart Planning (/booking/review)."
+
+
+async def tool_compare_partners(service: str = "hotels", city: str = "Goa") -> str:
+    service = service if service in {"hotels", "flights", "buses", "trains"} else "hotels"
+    try:
+        payload = await fetch_json(
+            f"{SMART_PLANNING_API_URL}/api/compare/{service}",
+            params={"city": city},
+        )
+        if isinstance(payload, dict) and payload.get("ok"):
+            items = payload.get("comparisons") or []
+            top = ", ".join(f"{p['name']}: ~₹{p['estimatedInr']}{' (Cheapest)' if p.get('isCheapest') else ''}" for p in items[:4])
+            return f"Partner comparison for {service} in {city} (book directly on partner site, zero SAFARA liability): {top}. Open /booking/review to redirect."
+    except Exception:
+        pass
+    return f"Open Smart Planning (/booking/review) to compare {service} across MakeMyTrip, Booking.com, Goibibo, redBus, and IRCTC and book directly on the partner site."
 async def tool_search_travel(service: str = "trains", origin: str = "DEL", destination: str = "GOA") -> str:
     service = service if service in {"trains", "flights", "buses", "hotels"} else "trains"
     try:
@@ -383,7 +440,7 @@ def deterministic_react_plan(message: str, trip_context: dict[str, Any] | None) 
             {"pnr": pnr_match.group(0)},
             "langgraph-deterministic",
         )
-    if any(w in norm for w in ("weather", "temperature", "rain", "climate", "hot", "cold")):
+    if re.search(r"\b(weather|temperature|rain|climate|hot|cold)\b", norm):
         return (
             f"The traveler asked about live weather for {destination}. I will query Open-Meteo for real-time conditions.",
             "get_live_weather",
@@ -425,6 +482,25 @@ def deterministic_react_plan(message: str, trip_context: dict[str, Any] | None) 
             "The traveler needs immediate safety or helpline information. I should fetch verified emergency numbers.",
             "get_emergency_helplines",
             {"country": "IN"},
+            "langgraph-deterministic",
+        )
+    if any(w in norm for w in ("search web", "google", "look up", "find info")):
+        return (
+            "The traveler requested a tourism-scoped search. I will run the tourism-only search tool.",
+            "tourism_search",
+            {"query": message},
+            "langgraph-deterministic",
+        )
+    if any(w in norm for w in ("compare", "cheapest", "lowest", "makemytrip", "booking.com", "goibibo", "redbus", "affiliate")):
+        service = "hotels"
+        for candidate in ("flights", "flight", "buses", "bus", "trains", "train", "hotels", "hotel"):
+            if candidate in norm:
+                service = "buses" if candidate.startswith("bus") else f"{candidate.rstrip('s')}s"
+                break
+        return (
+            f"The traveler wants to compare {service} across external partners (MakeMyTrip/Booking.com/IRCTC) to find the cheapest option.",
+            "compare_partners",
+            {"service": service, "city": destination},
             "langgraph-deterministic",
         )
     if any(word in norm for word in ("train", "flight", "bus", "hotel", "ticket", "book", "search")):
@@ -533,6 +609,10 @@ async def action_node(state: AgentState) -> AgentState:
         observation, plan_update = await tool_update_trip_mode(state.get("trip_context"), str(args.get("mode", "relaxed")))
     elif action == "get_emergency_helplines":
         observation = await tool_get_emergency_helplines(str(args.get("country", "IN")))
+    elif action == "tourism_search":
+        observation = await tool_tourism_search(str(args.get("query", state["message"])))
+    elif action == "compare_partners":
+        observation = await tool_compare_partners(str(args.get("service", "hotels")), str(args.get("city", "Goa")))
     elif action == "search_travel":
         observation = await tool_search_travel(
             str(args.get("service", "trains")),

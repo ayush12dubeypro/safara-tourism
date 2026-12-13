@@ -98,3 +98,22 @@ test('Location-aware nearby landmarks, stations, and Haversine distance calculat
   assert.equal(dangerCheck.dangerZone.isDangerZone, true);
   assert.match(dangerCheck.dangerZone.recommendation, /do not travel here/i);
 });
+
+test('Partner price comparison highlights cheapest option and affiliate-safe MakeMyTrip/Booking.com redirect', async (context) => {
+  const { app } = await import('./app.js');
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  context.after(async () => {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  });
+  const { port } = server.address();
+  const res = await fetch(`http://127.0.0.1:${port}/api/compare/hotels?city=Goa`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.ok(body.comparisons.some((c) => c.name.includes('MakeMyTrip')));
+  assert.ok(body.comparisons.some((c) => c.name.includes('Booking.com')));
+  assert.equal(body.comparisons[0].isCheapest, true);
+  assert.match(body.comparisons[0].redirectUrl, /utm_source=safara/);
+});
