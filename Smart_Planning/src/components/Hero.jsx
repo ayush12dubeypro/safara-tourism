@@ -44,7 +44,7 @@ const Hero = ({ activeMode, setActiveMode }) => {
         <p className="text-lg md:text-xl text-white/90">Search great deals on train, flights, hotels and more on your fingertips</p>
       </div>
 
-      <div className="relative z-[60] w-full max-w-5xl px-4 flex flex-col items-center">
+      <div className="relative z-[60] w-full max-w-6xl px-4 flex flex-col items-center">
         <div className="flex bg-white rounded-full p-1.5 mb-6 shadow-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon;
