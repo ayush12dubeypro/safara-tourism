@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
 import QuickLinks from '../components/QuickLinks';
 import DestinationCards from '../components/DestinationCards';
 import Offers from '../components/Offers';
 import Footer from '../components/Footer';
+
+const NearbyDeviceSection = lazy(() => import('../components/NearbyDeviceSection'));
 
 const Home = () => {
   const [activeMode, setActiveMode] = useState('Trains');
@@ -22,6 +24,10 @@ const Home = () => {
         )}
         
         <DestinationCards activeMode={activeMode} />
+
+        <Suspense fallback={null}>
+          <NearbyDeviceSection />
+        </Suspense>
         
         {activeMode === 'Trains' && (
           <div className="w-full my-12 cursor-pointer hover:opacity-95 transition-opacity">

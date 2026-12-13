@@ -90,11 +90,11 @@ sequenceDiagram
 
 ### B. Authentication API (`scripts/auth-server.mjs`, Port `5179`)
 - **Endpoints:**
-  - `GET /api/auth/health` — Health check (`{ ok: true, storage: "json" }`)
+  - `GET /api/auth/health` — Health check (`{ ok: true, storage: "sqlite+json" }`)
   - `POST /api/auth/register` — Validates name/email/password and writes `scryptSync` salted password hashes atomically to `data/users.json`
-  - `POST /api/auth/login` — Verifies hash with `timingSafeEqual` and issues `safara_session` cookie (7-day TTL)
-  - `GET /api/auth/session` — Validates active session cookie
-  - `POST /api/auth/logout` — Clears session cookie and revokes server session entry
+  - `POST /api/auth/login` — Verifies hash with `timingSafeEqual` and issues `safara_session` cookie (7-day TTL, persisted in SQLite `data/safara-auth.db` across server restarts)
+  - `GET /api/auth/session` — Validates active session cookie from SQLite
+  - `POST /api/auth/logout` — Clears session cookie and deletes SQLite session entry
 
 ### C. Landing Page (`SAFARA-Landing-page`, Port `5173`)
 - Built with Vite 5, React 18, and GSAP for scroll-driven hero storytelling (`Auto Scroll` / `Scroll Manually`), 5 regional India destination carousels (29 destinations), 6 SAFARA Smart Feature cards, 3 contributor cards, 3-step How SAFARA Works guide, and Sign In / Register modals.
@@ -115,6 +115,10 @@ sequenceDiagram
   - `POST /api/bookings/revalidate` & `POST /api/bookings/checkout` — Idempotent booking validation / authorized checkout (`409` unless `authorized_api` is configured)
   - `POST /api/bookings/handoff` — Allowlisted official booking provider redirect
   - `GET /api/pnr/status` — 10-digit PNR status validation and lookup
+  - `GET / POST /api/trips` — SQLite-persisted (`smart-planning.db`) saved trips
+  - `POST /api/payments/create-order`, `POST /api/payments/verify`, `GET /api/payments/:orderId` — Idempotent zero-cost UPI intent + HMAC-SHA256 verified sandbox/Razorpay-ready checkout
+  - `GET /api/live/weather` — Real-time weather via Open-Meteo (zero API key)
+  - `GET /api/live/nearby` — Location-aware famous landmarks, nearby railway/metro stations & Haversine distances via OpenStreetMap Nominatim, Overpass & Wikipedia GeoSearch
 
 ### F. Safety Center (`Safety_Center`, Web `:5175` / API `:5176`)
 - **Frontend:** Vite 6, React 19, Leaflet maps (`Street`, `Satellite`, `Terrain`, `Safety Zones` layers), IndexedDB (`idb`) offline queue, Socket.IO client, across 4 tabs: `Emergency SOS`, `Live Monitoring`, `Report Incident`, and `Emergency Contacts`.
@@ -132,10 +136,10 @@ sequenceDiagram
 - **Routes:** `/` (launcher), `/community` (Forum, Reviews, Connect tabs + search & modals), and `/shorts` (`For You`, `Following`, `Nearby` short-form travel video feeds).
 
 ### H. ReAct AI & Voice SOS Agent (`AI_Agent`, Port `5180`)
-- Built with lightweight **Python FastAPI** + `uvicorn` + `httpx` + Pydantic (automatic Swagger UI at `/docs`).
+- Built with lightweight **Python FastAPI + LangGraph (`StateGraph`)** + `uvicorn` + `httpx` + Pydantic (automatic Swagger UI at `/docs`).
 - **Endpoints:**
-  - `GET /api/agent/health` — Reports active engine (`gemini`, `ollama`, or `deterministic-react`) and voice SOS fast-path availability.
-  - `POST /api/agent/chat` — Executes a **ReAct (`Thought → Action → Observation`)** loop using SAFARA tools (`get_emergency_helplines`, `search_travel`, `check_pnr`, `senior_plan_guidance`) or immediately triggers `safety_fast_path` when urgent phrases (`help`, `help help`, `emergency`, `sos`, `bachao`) are detected.
+  - `GET /api/agent/health` — Reports active engine (`langgraph-gemini`, `langgraph-ollama`, or `langgraph-deterministic`), live tools, and voice SOS fast-path availability.
+  - `POST /api/agent/chat` — Executes a **LangGraph `StateGraph` ReAct (`Thought → Action → Observation`)** loop with live internet & SAFARA tools (`get_live_weather`, `get_destination_wiki`, `find_nearby_places`, `read_my_plan`, `update_trip_mode`, `get_emergency_helplines`, `search_travel`, `check_pnr`) or immediately triggers `safety_fast_path` when urgent phrases (`help`, `help help`, `emergency`, `sos`, `bachao`) are detected.
 - **Lazy-Loaded Frontend Widget:** Code-split via `React.lazy()` in `Safety_Center` and `Smart_Planning` with a **60+ Senior Mode** toggle, speech readout (`speechSynthesis`), 1-tap `112`/`181` helplines, and continuous Voice SOS keyword spotting.
 
 ### I. Static Standalone Entries (`Leaderboard/`, `Login/`)

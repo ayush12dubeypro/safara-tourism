@@ -2,8 +2,23 @@ import { env } from '../config/env.js';
 import { OFFICIAL_PROVIDERS, capabilitiesFor, isAllowedBookingUrl } from '../config/providers.js';
 import { sendJson, readJsonBody, notFound } from '../utils/http.js';
 import { createTravelProvider } from '../services/travel/providerFactory.js';
+import { createPlanningStore } from '../services/persistence.js';
+import { STATE_CULTURE_GUIDE, findNearbyRecommendations, getStateGuide } from '../services/nearby.js';
 
 const provider = createTravelProvider();
+const planningStore = createPlanningStore();
+
+export function closePlanningStore() {
+  planningStore.close();
+}
+
+const LIVE_CITY_COORDS = {
+  goa: [15.2993, 74.124],
+  jaipur: [26.9124, 75.7873],
+  delhi: [28.6139, 77.209],
+  manali: [32.2432, 77.1892],
+  kerala: [10.8505, 76.2711],
+};
 
 function validateService(type) {
   return ['trains', 'flights', 'buses', 'hotels'].includes(type);
@@ -90,6 +105,87 @@ export async function handleApi(req, res) {
       message: 'Live running status requires an authorized provider. Continue to an official service.',
       provider: OFFICIAL_PROVIDERS.trains,
     });
+  }
+
+  if (url.pathname === '/api/trips' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, storage: 'sqlite', trips: planningStore.listTrips() });
+  }
+
+  if (url.pathname === '/api/trips' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const saved = planningStore.saveTrip(body);
+    return sendJson(res, 201, { ok: true, storage: 'sqlite', ...saved });
+  }
+
+  if (url.pathname === '/api/payments/create-order' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const amountInr = Math.round(Number(body.amountInr || 0));
+    if (!Number.isFinite(amountInr) || amountInr <= 0) {
+      return sendJson(res, 400, { error: true, message: 'Enter a valid positive INR amount.' });
+    }
+    const idempotencyKey = String(req.headers['idempotency-key'] || body.idempotencyKey || '');
+    const order = planningStore.createPaymentOrder({ amountInr, tripId: String(body.tripId || ''), idempotencyKey });
+    return sendJson(res, 201, {
+      ok: true,
+      order,
+      testHelperSignature: order.gateway === 'upi_test' ? planningStore.signTestPayment(order.order_id, 'pay_test_001') : undefined,
+      note: order.gateway === 'razorpay' ? 'Live Razorpay gateway active' : 'Zero-cost UPI Intent + Sandbox Test Checkout (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET for live capture)',
+    });
+  }
+
+  if (url.pathname === '/api/payments/verify' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const result = planningStore.verifyPayment({
+      orderId: String(body.orderId || ''),
+      paymentId: String(body.paymentId || ''),
+      signature: String(body.signature || ''),
+    });
+    if (!result.ok) return sendJson(res, result.status, { error: true, message: result.message });
+    return sendJson(res, 200, { ok: true, order: result.order });
+  }
+
+  if (parts[0] === 'api' && parts[1] === 'payments' && parts[2] && req.method === 'GET') {
+    const order = planningStore.getOrder(parts[2]);
+    if (!order) return notFound(res);
+    return sendJson(res, 200, { ok: true, order });
+  }
+
+  if (url.pathname === '/api/live/weather' && req.method === 'GET') {
+    const city = String(url.searchParams.get('city') || 'Goa').trim();
+    const coords = LIVE_CITY_COORDS[city.toLowerCase()] || LIVE_CITY_COORDS.goa;
+    try {
+      const response = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${coords[0]}&longitude=${coords[1]}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=Asia/Kolkata`,
+      );
+      const data = await response.json();
+      return sendJson(res, 200, { ok: true, live: true, source: 'open-meteo', city, current: data.current || null });
+    } catch {
+      return sendJson(res, 502, { error: true, message: 'Live weather provider is temporarily unavailable.' });
+    }
+  }
+
+  if (url.pathname === '/api/live/nearby' && req.method === 'GET') {
+    const query = String(url.searchParams.get('q') || '').trim();
+    const state = String(url.searchParams.get('state') || '').trim();
+    const lat = url.searchParams.has('lat') ? Number(url.searchParams.get('lat')) : undefined;
+    const lon = url.searchParams.has('lon') ? Number(url.searchParams.get('lon')) : undefined;
+    const radiusKm = url.searchParams.has('radiusKm') ? Number(url.searchParams.get('radiusKm')) : 5;
+    const alertLat = url.searchParams.has('dangerLat') ? Number(url.searchParams.get('dangerLat')) : undefined;
+    const alertLon = url.searchParams.has('dangerLon') ? Number(url.searchParams.get('dangerLon')) : undefined;
+    const safetyAlerts = Number.isFinite(alertLat) && Number.isFinite(alertLon)
+      ? [{ title: url.searchParams.get('dangerReason') || 'Active Safety Event', severity: 'high', latitude: alertLat, longitude: alertLon }]
+      : [];
+    const result = await findNearbyRecommendations({ query, latitude: lat, longitude: lon, radiusKm, state, safetyAlerts });
+    if (!result.ok) return sendJson(res, 400, { error: true, message: result.message });
+    return sendJson(res, 200, result);
+  }
+
+  if (url.pathname === '/api/live/state-guide' && req.method === 'GET') {
+    const stateName = String(url.searchParams.get('state') || '').trim();
+    if (!stateName) {
+      return sendJson(res, 200, { ok: true, states: Object.values(STATE_CULTURE_GUIDE) });
+    }
+    return sendJson(res, 200, { ok: true, guide: getStateGuide(stateName) });
   }
 
   return notFound(res);

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from main import app
@@ -14,6 +15,7 @@ class TestSafaraLangGraphReActAgent(unittest.TestCase):
         body = res.json()
         self.assertTrue(body["ok"])
         self.assertEqual(body["framework"], "fastapi+langgraph")
+        self.assertIn("open-meteo-weather", body["live_tools"])
         self.assertTrue(body["voice_sos_fast_path"])
 
     def test_urgent_voice_sos_fast_path(self):
@@ -54,6 +56,44 @@ class TestSafaraLangGraphReActAgent(unittest.TestCase):
         self.assertEqual(update_res.status_code, 200)
         self.assertEqual(update_res.json()["trace"][0]["action"], "update_trip_mode")
         self.assertEqual(update_res.json()["plan_update"], {"mode": "safety"})
+
+    def test_live_internet_tools_routing(self):
+        with patch(
+            "main.fetch_json",
+            new=AsyncMock(return_value={"current": {"temperature_2m": 29.5, "relative_humidity_2m": 72, "wind_speed_10m": 12.0, "precipitation": 0}}),
+        ):
+            weather_res = self.client.post("/api/agent/chat", json={"message": "What is the weather in Goa?"})
+            self.assertEqual(weather_res.status_code, 200)
+            self.assertEqual(weather_res.json()["trace"][0]["action"], "get_live_weather")
+            self.assertIn("29.5°C", weather_res.json()["reply"])
+
+        with patch(
+            "main.fetch_json",
+            new=AsyncMock(return_value={"title": "Jaipur", "extract": "Jaipur is the capital of Rajasthan."}),
+        ):
+            wiki_res = self.client.post("/api/agent/chat", json={"message": "Tell me about Jaipur"})
+            self.assertEqual(wiki_res.status_code, 200)
+            self.assertEqual(wiki_res.json()["trace"][0]["action"], "get_destination_wiki")
+            self.assertIn("Jaipur", wiki_res.json()["reply"])
+
+    def test_marine_drive_nearby_places_and_stations(self):
+        mock_nearby = {
+            "ok": True,
+            "center": {"name": "Marine Drive, Mumbai"},
+            "famousPlaces": [{"name": "Gateway of India", "distanceKm": 2.4, "travelEstimate": "8 min drive/transit"}],
+            "nearbyStations": [{"name": "Churchgate", "distanceKm": 0.9}],
+        }
+        with patch("main.fetch_json", new=AsyncMock(return_value=mock_nearby)):
+            res = self.client.post(
+                "/api/agent/chat",
+                json={"message": "I am near Marine Drive Mumbai, find famous places and stations with distance"},
+            )
+            self.assertEqual(res.status_code, 200)
+            body = res.json()
+            self.assertEqual(body["trace"][0]["action"], "find_nearby_places")
+            self.assertIn("Gateway of India", body["reply"])
+            self.assertIn("Churchgate", body["reply"])
+            self.assertIn("0.9 km", body["reply"])
 
 
 if __name__ == "__main__":

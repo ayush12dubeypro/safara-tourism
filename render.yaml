@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: safara-ai-agent
+    runtime: python
+    rootDir: AI_Agent
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+
+  - type: web
+    name: safara-auth-api
+    runtime: node
+    plan: free
+    buildCommand: npm --version
+    startCommand: node scripts/auth-server.mjs
+
+  - type: web
+    name: safara-planning-api
+    runtime: node
+    rootDir: Smart_Planning
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server/server.js
+
+  - type: web
+    name: safara-safety-api
+    runtime: node
+    rootDir: Safety_Center
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node dist-server/index.js

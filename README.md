@@ -41,13 +41,13 @@ flowchart TB
 | --- | --- | --- | --- |
 | **Landing Page** | `SAFARA-Landing-page` | 29 India destinations across 5 regions, 6 Smart Features, 3-step guide, inline Sign In / Register modals | `http://localhost:5173` |
 | **Dashboard** | `Dashboard/SAFARA-Dashboard` | Auth-gated traveler hub (`/dashboard`, `/leaderboard`, `/profile`) linking all SAFARA modules | `http://localhost:5178/dashboard` |
-| **Authentication API** | `scripts/auth-server.mjs` | `scrypt` password hashing, `data/users.json` store, 7-day `HttpOnly` cookie sessions (`safara_session`) | `http://localhost:5179/api/auth/health` |
-| **Smart Planning Web** | `Smart_Planning` | 4-mode search (Trains, Flights, Bus, Hotels), PNR/Train Status/Seat tools, `/travel-planning` itinerary, budget & safety-mode builder | `http://localhost:5174` |
-| **Smart Planning API** | `Smart_Planning/server` | Search, locations, idempotent revalidate/checkout, allowlisted official provider handoffs, PNR validation | `http://localhost:3001/api/health` |
+| **Authentication API** | `scripts/auth-server.mjs` | `scrypt` password hashing, `data/users.json` + SQLite (`safara-auth.db`) persistent 7-day `HttpOnly` cookie sessions (`safara_session`) | `http://localhost:5179/api/auth/health` |
+| **Smart Planning Web** | `Smart_Planning` | 4-mode search (Trains, Flights, Bus, Hotels), PNR/Train Status/Seat tools, `/travel-planning` itinerary, budget & safety-mode builder, PWA manifest | `http://localhost:5174` |
+| **Smart Planning API** | `Smart_Planning/server` | Search, locations, SQLite saved trips & UPI/Razorpay test checkout, live weather (`Open-Meteo`) & nearby stations/landmarks (`Wikipedia` + `OSM`), PNR validation | `http://localhost:3001/api/health` |
 | **Safety Center Web** | `Safety_Center` | 4 tabs: 3s Hold & Voice SOS (`en`/`hi`/`mr`), Live Leaflet Monitoring, Incident Reporting with offline queue, Verified Contacts & India helplines | `http://localhost:5175` |
 | **Safety Center API** | `Safety_Center/server` | Contacts & verification, SOS dispatch/retries, GPS sessions, revocable share links, check-in escalation, evidence uploads | `http://localhost:5176/api/health` |
 | **Travel Community** | `Travel Community` | `/community` (Forum, Reviews, Traveler Connect) and `/shorts` (`For You`, `Following`, `Nearby` video feeds) | `http://localhost:5177/community` |
-| **ReAct AI Agent** | `AI_Agent` | Lightweight Python **FastAPI** ReAct (`Thought → Action → Observation`) assistant for 60+ seniors & women's 1-tap / voice `"Help Help"` SOS | `http://localhost:5180/api/agent/health` |
+| **ReAct AI Agent** | `AI_Agent` | Lightweight Python **FastAPI + LangGraph** ReAct (`Thought → Action → Observation`) assistant with live weather/nearby/wiki tools, trip-plan access & voice `"Help Help"` SOS | `http://localhost:5180/api/agent/health` |
 
 ---
 

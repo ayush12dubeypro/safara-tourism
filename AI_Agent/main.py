@@ -30,6 +30,20 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
+CITY_COORDS: dict[str, tuple[float, float]] = {
+    "goa": (15.2993, 74.1240),
+    "jaipur": (26.9124, 75.7873),
+    "delhi": (28.6139, 77.2090),
+    "manali": (32.2432, 77.1892),
+    "shimla": (31.1048, 77.1734),
+    "ladakh": (34.1526, 77.5771),
+    "kashmir": (34.0837, 74.7973),
+    "srinagar": (34.0837, 74.7973),
+    "kerala": (10.8505, 76.2711),
+    "mumbai": (19.0760, 72.8777),
+    "bengaluru": (12.9716, 77.5946),
+}
+
 SOS_FAST_PHRASES = (
     "help safara",
     "safara help",
@@ -47,8 +61,8 @@ SOS_FAST_PHRASES = (
 
 app = FastAPI(
     title="SAFARA LangGraph ReAct AI Agent",
-    version="1.1.0",
-    description="FastAPI + LangGraph ReAct assistant with travel plan access, 60+ senior mode, and Voice SOS fast-path.",
+    version="1.2.0",
+    description="FastAPI + LangGraph ReAct assistant with free live internet tools (Open-Meteo, Wikipedia, OSM), trip plan access, 60+ senior mode, and Voice SOS fast-path.",
 )
 
 app.add_middleware(
@@ -66,6 +80,7 @@ class ChatRequest(BaseModel):
     language: Literal["en-IN", "hi-IN", "mr-IN"] = "en-IN"
     traveler_profile: Literal["senior", "woman", "general"] = "senior"
     trip_context: dict[str, Any] | None = None
+    history: list[dict[str, str]] = Field(default_factory=list)
 
 
 class ReActStep(BaseModel):
@@ -91,6 +106,7 @@ class AgentState(TypedDict, total=False):
     senior_mode: bool
     language: str
     trip_context: dict[str, Any] | None
+    history: list[dict[str, str]]
     sos_triggered: bool
     thought: str
     action: str
@@ -117,9 +133,9 @@ def is_urgent_sos(message: str) -> bool:
     return any(phrase in norm for phrase in SOS_FAST_PHRASES)
 
 
-async def fetch_json(url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        response = await client.get(url, params=params)
+async def fetch_json(url: str, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> dict[str, Any] | list[Any]:
+    async with httpx.AsyncClient(timeout=6.0) as client:
+        response = await client.get(url, params=params, headers=headers)
         response.raise_for_status()
         return response.json()
 
@@ -127,13 +143,103 @@ async def fetch_json(url: str, params: dict[str, Any] | None = None) -> dict[str
 async def tool_get_emergency_helplines(country: str = "IN") -> str:
     try:
         payload = await fetch_json(f"{SAFETY_CENTER_API_URL}/api/emergency-services", {"country": country})
-        services = payload.get("data", [])
+        services = payload.get("data", []) if isinstance(payload, dict) else []
         if not services:
             return "National Emergency: 112, Women Helpline: 181, Tourist Helpline: 1363."
         summary = "; ".join(f"{item['name']}: {item['phoneNumber']}" for item in services)
         return f"Verified emergency helplines ({country}): {summary}"
     except Exception:
         return "Fallback India helplines (24/7): National Emergency 112, Ambulance 112, Tourist Helpline 1363, Women Helpline 181."
+
+
+async def tool_get_live_weather(destination: str = "Goa") -> str:
+    key = destination.strip().lower()
+    coords = CITY_COORDS.get(key)
+    try:
+        if not coords:
+            geo = await fetch_json(
+                "https://nominatim.openstreetmap.org/search",
+                params={"format": "jsonv2", "limit": 1, "countrycodes": "in", "q": destination},
+                headers={"User-Agent": "SAFARA-ReAct-Agent/1.2"},
+            )
+            if isinstance(geo, list) and geo:
+                coords = (float(geo[0]["lat"]), float(geo[0]["lon"]))
+        if not coords:
+            coords = CITY_COORDS["goa"]
+        weather = await fetch_json(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": coords[0],
+                "longitude": coords[1],
+                "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation",
+                "timezone": "Asia/Kolkata",
+            },
+        )
+        cur = weather.get("current", {}) if isinstance(weather, dict) else {}
+        temp = cur.get("temperature_2m")
+        hum = cur.get("relative_humidity_2m")
+        wind = cur.get("wind_speed_10m")
+        rain = cur.get("precipitation", 0)
+        advisory = "Carry water & light cotton wear." if (temp or 0) >= 30 else "Carry a light layer for comfort."
+        if rain and float(rain) > 0:
+            advisory = "Rain detected — prefer covered transit and allow extra travel buffer."
+        return f"Live weather in {destination} (Open-Meteo): {temp}°C, Humidity {hum}%, Wind {wind} km/h, Rain {rain} mm. {advisory}"
+    except Exception:
+        return f"Weather lookup for {destination} is temporarily unreachable; check the Safety Center live conditions strip."
+
+
+async def tool_get_destination_wiki(destination: str = "Goa") -> str:
+    slug = destination.strip().replace(" ", "_")
+    try:
+        data = await fetch_json(
+            f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}",
+            headers={"User-Agent": "SAFARA-ReAct-Agent/1.2"},
+        )
+        if isinstance(data, dict) and data.get("extract"):
+            return f"Live Destination Guide ({data.get('title', destination)}): {str(data['extract'])[:420]}"
+    except Exception:
+        pass
+    return f"{destination} travel overview is available in Smart Planning (/travel-planning) and Landing Page Explore India."
+
+
+async def tool_find_nearby_places(query: str = "famous places", city: str = "Marine Drive, Mumbai") -> str:
+    location_query = city if city.lower() in query.lower() else f"{query}"
+    if "station" in query.lower() or "famous" in query.lower() or "place" in query.lower():
+        try:
+            payload = await fetch_json(
+                f"{SMART_PLANNING_API_URL}/api/live/nearby",
+                params={"q": city, "radiusKm": 5},
+            )
+            if isinstance(payload, dict) and payload.get("ok"):
+                places = payload.get("famousPlaces") or []
+                stations = payload.get("nearbyStations") or []
+                guide = payload.get("stateGuide") or {}
+                danger = payload.get("dangerZone") or {}
+                place_text = ", ".join(f"{p['name']} ({p['distanceKm']} km, {p['travelEstimate']})" for p in places[:5]) or ", ".join(guide.get("famousPlaces", [])[:3])
+                station_text = ", ".join(f"{s['name']} ({s['distanceKm']} km)" for s in stations[:4]) or "Check local transit on map"
+                food_text = ", ".join(guide.get("famousFood", [])[:4]) or "Local cuisine"
+                danger_note = f" ⚠️ {danger['recommendation']}" if danger.get("isDangerZone") else ""
+                return (
+                    f"Near {payload['center']['name']} ({guide.get('state', 'India')}): "
+                    f"Famous places -> {place_text}. "
+                    f"Nearest stations -> {station_text}. "
+                    f"Famous food -> {food_text}.{danger_note}"
+                )
+        except Exception:
+            pass
+    try:
+        data = await fetch_json(
+            "https://nominatim.openstreetmap.org/search",
+            params={"format": "jsonv2", "limit": 3, "countrycodes": "in", "q": f"{location_query} in {city}"},
+            headers={"User-Agent": "SAFARA-ReAct-Agent/1.2"},
+        )
+        if isinstance(data, list) and data:
+            places = [str(item.get("display_name", "")).split(",")[0:3] for item in data]
+            formatted = "; ".join(", ".join(parts).strip() for parts in places)
+            return f"Live nearby {query} results in {city} (OpenStreetMap): {formatted}"
+    except Exception:
+        pass
+    return f"Open Safety Center Live Monitoring map or Smart Planning to search nearby {query} locations in {city}."
 
 
 async def tool_search_travel(service: str = "trains", origin: str = "DEL", destination: str = "GOA") -> str:
@@ -143,7 +249,7 @@ async def tool_search_travel(service: str = "trains", origin: str = "DEL", desti
             f"{SMART_PLANNING_API_URL}/api/{service}/search",
             {"from": origin, "to": destination},
         )
-        items = payload.get("results") or payload.get("items") or payload.get("data") or []
+        items = payload.get("results") or payload.get("items") or payload.get("data") or [] if isinstance(payload, dict) else []
         if isinstance(items, list) and items:
             preview = items[:3]
             return f"Found {len(items)} {service} options from {origin} to {destination}. Sample: {json.dumps(preview, ensure_ascii=False)[:350]}"
@@ -198,29 +304,42 @@ async def tool_senior_plan_guidance(destination: str = "Goa") -> str:
     )
 
 
+def detect_destination(norm: str, trip_context: dict[str, Any] | None) -> str:
+    for place in ("Marine Drive, Mumbai", "Marine Drive", "Mumbai", "Jaipur", "Delhi", "Kerala", "Manali", "Kashmir", "Ladakh", "Shimla", "Goa"):
+        if place.lower() in norm:
+            return "Marine Drive, Mumbai" if "marine drive" in place.lower() else place
+    return str((trip_context or {}).get("plan", {}).get("destination", "Goa"))
+
+
 async def ask_llm_react_step(
     message: str,
     history_text: str,
     senior_mode: bool,
     trip_context: dict[str, Any] | None,
+    chat_history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any] | None:
-    """Optionally call free-tier Gemini API or local Ollama for LangGraph ReAct decision JSON."""
+    """Call free-tier Gemini API or local Ollama (qwen2.5:3b) for natural LangGraph ReAct reasoning."""
     trip_summary = summarize_trip_context(trip_context)
-    system_prompt = (
-        "You are SAFARA's helpful travel & safety ReAct assistant for 60+ seniors and women travelers. "
-        f"Current traveler trip context: {trip_summary}\n"
-        "Reply ONLY with valid JSON: "
-        '{"thought":"...","action":"read_my_plan|update_trip_mode|get_emergency_helplines|search_travel|check_pnr|senior_plan_guidance|final","action_input":{...},"final_reply":"..."}. '
-        f"Keep final_reply very clear, calm, and concise ({'simple step-by-step guidance for a 60+ senior' if senior_mode else 'concise'})."
+    recent_chat = "\n".join(
+        f"{m.get('role', 'user')}: {m.get('text', '')[:250]}"
+        for m in (chat_history or [])[-6:]
     )
-    user_prompt = f"User request: {message}\nPrevious steps:\n{history_text or 'None'}"
+    system_prompt = (
+        "You are SAFARA, a warm, empathetic, realistic travel & safety companion built especially for 60+ senior travelers and women travelers in India. "
+        f"Current traveler trip context: {trip_summary}\n"
+        "Use a natural, reassuring human tone (not robotic templates). "
+        "Reply ONLY with valid JSON: "
+        '{"thought":"...","action":"get_live_weather|get_destination_wiki|find_nearby_places|read_my_plan|update_trip_mode|get_emergency_helplines|search_travel|check_pnr|senior_plan_guidance|final","action_input":{...},"final_reply":"..."}. '
+        f"When action is 'final', write final_reply as natural, caring advice ({'clear, calm, step-by-step for a 60+ senior' if senior_mode else 'concise and warm'})."
+    )
+    user_prompt = f"Recent conversation:\n{recent_chat or 'None'}\n\nUser request: {message}\nReAct steps so far:\n{history_text or 'None'}"
 
     use_gemini = bool(GEMINI_API_KEY) and LLM_PROVIDER in {"auto", "gemini"}
     if use_gemini:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
         body = {
             "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
-            "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+            "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
         }
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
@@ -229,9 +348,9 @@ async def ask_llm_react_step(
                 text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
                 return json.loads(text)
         except Exception:
-            return None
+            pass
 
-    if LLM_PROVIDER == "ollama":
+    if LLM_PROVIDER in {"auto", "ollama"}:
         body = {
             "model": OLLAMA_MODEL,
             "stream": False,
@@ -242,7 +361,7 @@ async def ask_llm_react_step(
             ],
         }
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
+            async with httpx.AsyncClient(timeout=12.0) as client:
                 res = await client.post(OLLAMA_URL, json=body)
                 res.raise_for_status()
                 text = res.json()["message"]["content"]
@@ -255,12 +374,35 @@ async def ask_llm_react_step(
 
 def deterministic_react_plan(message: str, trip_context: dict[str, Any] | None) -> tuple[str, str, dict[str, Any], str]:
     norm = normalize_text(message)
+    destination = detect_destination(norm, trip_context)
     pnr_match = re.search(r"\b\d{10}\b", message)
     if pnr_match:
         return (
             "The traveler asked about a 10-digit PNR number. I should check PNR status via Smart Planning.",
             "check_pnr",
             {"pnr": pnr_match.group(0)},
+            "langgraph-deterministic",
+        )
+    if any(w in norm for w in ("weather", "temperature", "rain", "climate", "hot", "cold")):
+        return (
+            f"The traveler asked about live weather for {destination}. I will query Open-Meteo for real-time conditions.",
+            "get_live_weather",
+            {"destination": destination},
+            "langgraph-deterministic",
+        )
+    if any(w in norm for w in ("hospital", "police", "station", "pharmacy", "nearest", "nearby", "famous", "places to visit", "distance", "food", "culture", "danger")):
+        place_type = "hospital" if "hospital" in norm else ("police station" if "police" in norm else "famous places, stations and food")
+        return (
+            f"The traveler wants nearby {place_type}, cultural highlights, danger check, and distances around {destination}. I will query the location-aware nearby tool.",
+            "find_nearby_places",
+            {"query": place_type, "city": destination},
+            "langgraph-deterministic",
+        )
+    if any(w in norm for w in ("about", "history", "wikipedia", "famous", "tell me")):
+        return (
+            f"The traveler wants live destination overview for {destination}. I will fetch the Wikipedia summary.",
+            "get_destination_wiki",
+            {"destination": destination},
             "langgraph-deterministic",
         )
     if any(w in norm for w in ("switch", "change", "set", "make")) and any(m in norm for m in ("relaxed", "safety", "balanced", "packed")):
@@ -278,7 +420,7 @@ def deterministic_react_plan(message: str, trip_context: dict[str, Any] | None) 
             {},
             "langgraph-deterministic",
         )
-    if any(word in norm for word in ("women", "girl", "safety", "helpline", "police", "unsafe", "sos", "night")):
+    if any(word in norm for word in ("women", "girl", "safety", "helpline", "unsafe", "sos", "night")):
         return (
             "The traveler needs immediate safety or helpline information. I should fetch verified emergency numbers.",
             "get_emergency_helplines",
@@ -291,18 +433,12 @@ def deterministic_react_plan(message: str, trip_context: dict[str, Any] | None) 
             if candidate in norm:
                 service = "buses" if candidate.startswith("bus") else f"{candidate.rstrip('s')}s"
                 break
-        dest = (trip_context or {}).get("plan", {}).get("destination", "GOA")
         return (
             f"The traveler wants to check {service}. I should query Smart Planning's {service} search tool.",
             "search_travel",
-            {"service": service, "from": "DEL", "to": str(dest).upper()[:3] or "GOA"},
+            {"service": service, "from": "DEL", "to": destination.upper()[:3] or "GOA"},
             "langgraph-deterministic",
         )
-    destination = (trip_context or {}).get("plan", {}).get("destination", "Goa")
-    for place in ("Jaipur", "Delhi", "Kerala", "Manali", "Kashmir", "Ladakh", "Goa"):
-        if place.lower() in norm:
-            destination = place
-            break
     return (
         f"The traveler wants accessible trip guidance for {destination}. I should assemble a relaxed, safety-first plan.",
         "senior_plan_guidance",
@@ -351,6 +487,7 @@ async def reason_node(state: AgentState) -> AgentState:
         history_text,
         state.get("senior_mode", True),
         state.get("trip_context"),
+        state.get("history"),
     )
     if llm_decision:
         engine = "langgraph-gemini" if GEMINI_API_KEY and LLM_PROVIDER in {"auto", "gemini"} else "langgraph-ollama"
@@ -384,7 +521,13 @@ async def action_node(state: AgentState) -> AgentState:
     args = state.get("action_input") or {}
     plan_update = state.get("plan_update")
 
-    if action == "read_my_plan":
+    if action == "get_live_weather":
+        observation = await tool_get_live_weather(str(args.get("destination", "Goa")))
+    elif action == "get_destination_wiki":
+        observation = await tool_get_destination_wiki(str(args.get("destination", "Goa")))
+    elif action == "find_nearby_places":
+        observation = await tool_find_nearby_places(str(args.get("query", "hospital")), str(args.get("city", "Goa")))
+    elif action == "read_my_plan":
         observation = summarize_trip_context(state.get("trip_context"))
     elif action == "update_trip_mode":
         observation, plan_update = await tool_update_trip_mode(state.get("trip_context"), str(args.get("mode", "relaxed")))
@@ -466,6 +609,7 @@ async def health() -> dict[str, Any]:
         "framework": "fastapi+langgraph",
         "pattern": "LangGraph StateGraph ReAct (Thought -> Action -> Observation)",
         "engine": engine,
+        "live_tools": ["open-meteo-weather", "wikipedia-summary", "osm-nominatim", "smart-planning", "safety-center"],
         "voice_sos_fast_path": True,
     }
 
@@ -478,6 +622,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
             "senior_mode": request.senior_mode,
             "language": request.language,
             "trip_context": request.trip_context,
+            "history": request.history,
         }
     )
     return ChatResponse(

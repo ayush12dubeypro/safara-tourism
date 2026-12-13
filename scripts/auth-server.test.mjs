@@ -11,7 +11,10 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
   const server = createAuthServer({ dataFile });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   context.after(async () => {
-    await new Promise((resolve) => server.close(resolve));
+    if (server.listening) {
+      server.closeAllConnections?.();
+      await new Promise((resolve) => server.close(resolve));
+    }
     await rm(directory, { recursive: true, force: true });
   });
   const { port } = server.address();
@@ -60,4 +63,19 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
   const session = await fetch(`${baseUrl}/api/auth/session`, { headers: { cookie } });
   assert.equal(session.status, 200);
   assert.equal((await session.json()).user.name, 'Test Traveller');
+
+  // Verify SQLite session persistence across server restarts
+  server.closeAllConnections?.();
+  await new Promise((resolve) => server.close(resolve));
+  const restartedServer = createAuthServer({ dataFile });
+  await new Promise((resolve) => restartedServer.listen(0, '127.0.0.1', resolve));
+  try {
+    const restartedPort = restartedServer.address().port;
+    const persistedSession = await fetch(`http://127.0.0.1:${restartedPort}/api/auth/session`, { headers: { cookie } });
+    assert.equal(persistedSession.status, 200);
+    assert.equal((await persistedSession.json()).user.name, 'Test Traveller');
+  } finally {
+    restartedServer.closeAllConnections?.();
+    await new Promise((resolve) => restartedServer.close(resolve));
+  }
 });

@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
   Sparkles, Trophy, Users, X, type LucideIcon,
 } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { lazy, Suspense, useState, type CSSProperties } from "react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
@@ -250,9 +250,22 @@ function RecentAlerts() {
   );
 }
 
+const DashboardAssistantPanel = lazy(() => import("@/components/dashboard-assistant-panel"));
+
 function ChatAssistant() {
   const [open, setOpen] = useState(false);
-  return <div className="chat-wrap">{open && <div className="chat-card" role="dialog" aria-label="SAFARA travel assistant"><div className="chat-head"><span><Bot size={18}/> SAFARA Assistant</span><button onClick={() => setOpen(false)} aria-label="Close assistant"><X size={17}/></button></div><div className="chat-body"><span className="bot-bubble">Namaste! I can help you plan safely or understand nearby alerts.</span><button>Check my safety status</button><button>Plan a safe route</button></div></div>}<button className="chat-button" onClick={() => setOpen(!open)} aria-label="Open SAFARA assistant"><MessageCircle size={24}/></button></div>;
+  return (
+    <div className="chat-wrap">
+      {open && (
+        <Suspense fallback={null}>
+          <DashboardAssistantPanel onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+      <button type="button" className="chat-button" onClick={() => setOpen((v) => !v)} aria-label="Open SAFARA assistant">
+        <MessageCircle size={24} />
+      </button>
+    </div>
+  );
 }
 
 export default function SafaraDashboard() {

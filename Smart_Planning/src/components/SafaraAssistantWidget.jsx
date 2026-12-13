@@ -101,6 +101,7 @@ export default function SafaraAssistantWidget() {
           language: 'en-IN',
           traveler_profile: seniorMode ? 'senior' : 'woman',
           trip_context: tripContext,
+          history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
       const data = await response.json();
@@ -314,10 +315,24 @@ export default function SafaraAssistantWidget() {
           <div className="flex flex-wrap gap-1.5 border-t border-slate-200 bg-slate-100 px-2.5 py-1.5">
             <button
               type="button"
-              onClick={() => void sendMessage('Plan a relaxed trip to Goa')}
+              onClick={() => void sendMessage('What is my current trip plan?')}
               className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
             >
-              Senior Goa Plan
+              My Trip Plan
+            </button>
+            <button
+              type="button"
+              onClick={() => void sendMessage('I am near Marine Drive Mumbai, find famous places and stations with distance')}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+            >
+              Nearby Marine Drive
+            </button>
+            <button
+              type="button"
+              onClick={() => void sendMessage('Switch my trip mode to safety')}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+            >
+              Safety Mode
             </button>
             <button
               type="button"
@@ -325,13 +340,6 @@ export default function SafaraAssistantWidget() {
               className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
             >
               Search Trains
-            </button>
-            <button
-              type="button"
-              onClick={() => void sendMessage('Women safety helpline')}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
-            >
-              Helplines
             </button>
           </div>
 

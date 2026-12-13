@@ -98,6 +98,7 @@ export default function SafaraAssistantWidget({
           senior_mode: seniorMode,
           language,
           traveler_profile: seniorMode ? 'senior' : 'woman',
+          history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
       const data = await response.json();

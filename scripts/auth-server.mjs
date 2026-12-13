@@ -1,13 +1,28 @@
 import { createServer } from 'node:http';
+import { mkdirSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const defaultDataFile = resolve(scriptDirectory, '..', 'data', 'users.json');
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
-const sessions = new Map();
+
+function openAuthDb(dataFile) {
+  const dbPath = join(dirname(dataFile), 'safara-auth.db');
+  mkdirSync(dirname(dbPath), { recursive: true });
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+  `);
+  return db;
+}
 
 function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
@@ -103,7 +118,12 @@ function corsHeaders(request) {
 }
 
 export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE || defaultDataFile } = {}) {
-  return createServer(async (request, response) => {
+  const db = openAuthDb(dataFile);
+  const insertSession = db.prepare('INSERT OR REPLACE INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)');
+  const findSession = db.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?');
+  const deleteSession = db.prepare('DELETE FROM sessions WHERE token = ?');
+
+  const server = createServer(async (request, response) => {
     const cors = corsHeaders(request);
     if (request.method === 'OPTIONS') {
       response.writeHead(204, cors);
@@ -114,7 +134,7 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
     const url = new URL(request.url || '/', 'http://localhost');
     try {
       if (request.method === 'GET' && url.pathname === '/api/auth/health') {
-        json(response, 200, { ok: true, storage: 'json' }, cors);
+        json(response, 200, { ok: true, storage: 'sqlite+json' }, cors);
         return;
       }
 
@@ -154,7 +174,7 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
           return;
         }
         const token = randomBytes(32).toString('hex');
-        sessions.set(token, { userId: user.id, expiresAt: Date.now() + sessionLifetimeMs });
+        insertSession.run(token, user.id, Date.now() + sessionLifetimeMs);
         const secure = process.env.AUTH_COOKIE_SECURE === 'true' ? '; Secure' : '';
         json(response, 200, { user: publicUser(user) }, {
           ...cors,
@@ -165,16 +185,16 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
 
       if (request.method === 'GET' && url.pathname === '/api/auth/session') {
         const token = parseCookies(request).safara_session;
-        const session = token ? sessions.get(token) : null;
-        if (!session || session.expiresAt <= Date.now()) {
-          if (token) sessions.delete(token);
+        const row = token ? findSession.get(token) : null;
+        if (!row || Number(row.expires_at) <= Date.now()) {
+          if (token) deleteSession.run(token);
           json(response, 401, { error: 'Authentication required.' }, cors);
           return;
         }
         const users = await loadUsers(dataFile);
-        const user = users.find((candidate) => candidate.id === session.userId);
+        const user = users.find((candidate) => candidate.id === row.user_id);
         if (!user) {
-          sessions.delete(token);
+          deleteSession.run(token);
           json(response, 401, { error: 'Authentication required.' }, cors);
           return;
         }
@@ -184,7 +204,7 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
 
       if (request.method === 'POST' && url.pathname === '/api/auth/logout') {
         const token = parseCookies(request).safara_session;
-        if (token) sessions.delete(token);
+        if (token) deleteSession.run(token);
         json(response, 200, { ok: true }, {
           ...cors,
           'Set-Cookie': 'safara_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
@@ -198,6 +218,10 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
       json(response, 500, { error: 'Authentication service error.' }, cors);
     }
   });
+  server.on('close', () => {
+    try { db.close(); } catch { /* ignore */ }
+  });
+  return server;
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
