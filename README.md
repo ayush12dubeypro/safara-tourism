@@ -52,10 +52,7 @@ flowchart TB
 ---
 
 ## Contributors
-
-- **Daivik Jaiswal** — Team Lead
-- **Pradeep Jaiswal** — UI/UX Designer
-- **Ayush Dubey** — Data Analyst
+- **Ayush Dubey** 
 
 ---
 
