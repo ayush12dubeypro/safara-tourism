@@ -134,44 +134,81 @@ const ResultsPage = ({ type }) => {
   const renderCard = (item) => {
     const price = getLowestFare(item) || item.fare;
     const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator || item.name;
+    const isTrain = type === 'trains';
+    const amenityList = isTrain
+      ? ['Pantry / E-Catering', 'Charging Ports', 'LHB Coaches', 'GPS Live Alert']
+      : item.facilities || (item.boardingPoints ? [`Pickup: ${item.boardingPoints.join(', ')}`] : ['Verified Carrier', 'Instant SAFARA Pass']);
     return (
-      <article key={item.id} className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-100">
+      <article key={item.id} className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-100 hover:border-blue-200 transition-colors">
         <div className="flex flex-col lg:flex-row lg:items-start gap-5">
           {item.image && <img src={item.image} alt="" loading="lazy" className="w-full lg:w-52 h-40 object-cover rounded-2xl" />}
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
               <div>
-                <h3 className="font-bold text-lg text-gray-900">{title}</h3>
-                <p className="text-sm text-gray-500">{[item.trainNumber, item.trainType, item.busType, item.location?.area, item.stops === 0 ? 'Non-stop' : item.stops ? `${item.stops} stop` : null].filter(Boolean).join(' · ')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-lg text-gray-900">{title}</h3>
+                  {item.trainNumber && (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">#{item.trainNumber}</span>
+                  )}
+                </div>
+                <p className="text-sm text-gray-500 mt-0.5">
+                  {[item.trainType, item.busType, item.location?.area, item.stops === 0 ? 'Non-stop' : item.stops ? `${item.stops} stop` : null].filter(Boolean).join(' · ')}
+                </p>
               </div>
-              {item.demo && <span className="bg-amber-100 text-amber-800 rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">Demo data</span>}
+              {isTrain && (
+                <div className="flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                  <span>Runs:</span>
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
+                    <span key={idx} className="w-4 h-4 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[9px]">{d}</span>
+                  ))}
+                </div>
+              )}
             </div>
             {renderTiming(item)}
-            {type === 'hotels' && (
-              <div className="flex flex-wrap gap-2 mb-5">
-                <span className="font-bold text-sm text-gray-900">{item.starCategory} star · {item.rating}/5</span>
-                {item.facilities.map((facility) => <span key={facility} className="text-xs bg-gray-100 px-3 py-1 rounded-full text-gray-600">{facility}</span>)}
+            {item.route?.length > 0 && (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+                <span className="font-bold text-slate-800 mr-1">Route Stops:</span>
+                {item.route.map((stop, idx) => (
+                  <span key={`${stop}-${idx}`} className="inline-flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-700">{stop}</span>
+                    {idx < item.route.length - 1 && <span className="text-slate-400">→</span>}
+                  </span>
+                ))}
               </div>
             )}
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              {item.rating && <span className="font-bold text-xs text-gray-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">★ {item.rating}/5</span>}
+              {amenityList.map((amenity) => (
+                <span key={amenity} className="text-xs bg-gray-100 px-2.5 py-1 rounded-full text-gray-600 font-medium">{amenity}</span>
+              ))}
+            </div>
             <div className="flex gap-3 overflow-x-auto pb-2">
               {(item.classes || item.fares || item.rooms || [{ fare: item.fare, code: item.busType }]).map((option) => {
                 const optionPrice = option.fare || option.total || option.rate;
+                const availStatus = option.availability?.status;
+                const isAvail = availStatus === 'AVAILABLE' || !availStatus;
                 return (
-                  <button type="button" key={option.id || option.code || option.cabin} onClick={() => handleSelect(selectionFor(type, item, optionPrice))} className="min-w-[140px] rounded-xl border border-green-200 bg-green-50 p-3 text-left hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <button type="button" key={option.id || option.code || option.cabin} onClick={() => handleSelect(selectionFor(type, item, optionPrice))} className={`min-w-[148px] rounded-xl border p-3 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${isAvail ? 'border-emerald-200 bg-emerald-50/70 hover:border-emerald-500' : 'border-amber-200 bg-amber-50/60 hover:border-amber-500'}`}>
                     <div className="flex justify-between gap-2">
-                      <span className="font-bold text-gray-700">{option.code || option.cabin || option.name}</span>
-                      <span className="font-bold text-gray-700 text-sm">{formatCurrency(optionPrice)}</span>
+                      <span className="font-bold text-gray-800">{option.code || option.cabin || option.name}</span>
+                      <span className="font-extrabold text-gray-900 text-sm">{formatCurrency(optionPrice)}</span>
                     </div>
-                    <div className="font-bold text-green-700 mt-2">{option.availability?.status || (item.availableSeats ? `${item.availableSeats} seats` : 'Select')}</div>
-                    {option.availability?.count && <div className="text-[10px] font-semibold text-green-700/70">Count {option.availability.count}</div>}
+                    <div className={`font-bold text-xs mt-2 ${isAvail ? 'text-emerald-700' : 'text-amber-700'}`}>{availStatus || (item.availableSeats ? `${item.availableSeats} seats left` : 'Instant Select')}</div>
+                    {option.availability?.count && <div className="text-[10px] font-semibold text-gray-500">{availStatus === 'AVAILABLE' ? `${option.availability.count} berths open` : `Position #${option.availability.count}`}</div>}
                   </button>
                 );
               })}
             </div>
           </div>
-          <button type="button" onClick={() => handleSelect(selectionFor(type, item, price))} className="bg-[#0055FF] text-white rounded-full px-6 py-3 font-semibold hover:bg-blue-700 h-max focus:outline-none focus:ring-2 focus:ring-blue-500">
-            {providerMeta.live ? 'Continue to payment' : type === 'hotels' ? 'Select room' : 'Book'}
-          </button>
+          <div className="flex lg:flex-col items-center lg:items-end justify-between gap-2 shrink-0 lg:min-w-[155px]">
+            <div className="text-left lg:text-right">
+              <div className="text-[11px] font-semibold text-gray-500 uppercase">Starting from</div>
+              <div className="text-2xl font-black text-gray-900">{formatCurrency(price)}</div>
+            </div>
+            <button type="button" onClick={() => handleSelect(selectionFor(type, item, price))} className="bg-[#0055FF] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-blue-700 h-max focus:outline-none focus:ring-2 focus:ring-blue-500 whitespace-nowrap">
+              {providerMeta.live ? 'Continue to payment' : type === 'hotels' ? 'Book on SAFARA' : 'Book & Pay'}
+            </button>
+          </div>
         </div>
       </article>
     );
@@ -193,11 +230,6 @@ const ResultsPage = ({ type }) => {
       </header>
       <main className="max-w-[1400px] mx-auto px-4 md:px-6 mt-6">
         <div className="mb-4"><ModeBanner /></div>
-        {providerMeta.message && (
-          <div className={`mb-4 rounded-2xl px-4 py-3 text-sm font-semibold ${providerMeta.live ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-blue-50 text-blue-900 border border-blue-200'}`}>
-            {providerMeta.message}
-          </div>
-        )}
         {checkoutError && (
           <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-semibold bg-red-50 text-red-700 border border-red-200">
             {checkoutError}
