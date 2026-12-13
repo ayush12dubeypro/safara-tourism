@@ -52,7 +52,7 @@ flowchart TB
 ---
 
 ## Contributors
-- **Ayush Dubey** 
+ **Ayush Dubey** 
 
 ---
 
