@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarCheck, IndianRupee, Plane, ShieldCheck } from 'lucide-react';
+import { BookOpen, CalendarCheck, IndianRupee, Plane, ShieldCheck } from 'lucide-react';
+import Header from '../components/Header';
 import PlannerHero from '../features/travelPlanning/components/PlannerHero';
 import TripSetupPanel from '../features/travelPlanning/components/TripSetupPanel';
 import ItineraryBoard from '../features/travelPlanning/components/ItineraryBoard';
@@ -214,12 +214,7 @@ const TravelPlanning = () => {
 
   return (
     <div className="min-h-screen bg-[#f5f6f8] pb-20">
-      <header className="absolute top-0 w-full z-50 px-6 py-6 flex justify-between items-center text-white">
-        <Link to="/" className="font-black text-2xl tracking-wide">SAFARA</Link>
-        <Link to="/" className="rounded-full border border-white/30 px-5 py-2 text-sm font-semibold backdrop-blur-sm hover:bg-white/10 flex items-center gap-2">
-          <ArrowLeft size={16} /> Home
-        </Link>
-      </header>
+      <Header />
 
       <PlannerHero />
 

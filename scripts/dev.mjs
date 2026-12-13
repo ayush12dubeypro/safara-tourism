@@ -22,6 +22,8 @@ const sharedEnvironment = {
     process.env.NEXT_PUBLIC_AUTH_API_URL || 'http://localhost:5179',
   NEXT_PUBLIC_LANDING_URL:
     process.env.NEXT_PUBLIC_LANDING_URL || 'http://localhost:5173',
+  NEXT_PUBLIC_DASHBOARD_URL:
+    process.env.NEXT_PUBLIC_DASHBOARD_URL || 'http://localhost:5178',
   NEXT_PUBLIC_SMART_PLANNING_URL:
     process.env.NEXT_PUBLIC_SMART_PLANNING_URL ||
     'http://localhost:5174',
@@ -31,21 +33,35 @@ const sharedEnvironment = {
   NEXT_PUBLIC_TRAVEL_COMMUNITY_URL:
     process.env.NEXT_PUBLIC_TRAVEL_COMMUNITY_URL ||
     'http://localhost:5177',
+  VITE_AUTH_API_URL:
+    process.env.VITE_AUTH_API_URL ||
+    process.env.NEXT_PUBLIC_AUTH_API_URL ||
+    'http://localhost:5179',
+  VITE_LANDING_URL:
+    process.env.VITE_LANDING_URL ||
+    process.env.NEXT_PUBLIC_LANDING_URL ||
+    'http://localhost:5173',
+  VITE_DASHBOARD_URL:
+    process.env.VITE_DASHBOARD_URL ||
+    process.env.NEXT_PUBLIC_DASHBOARD_URL ||
+    'http://localhost:5178',
+  VITE_SMART_PLANNING_URL:
+    process.env.VITE_SMART_PLANNING_URL ||
+    process.env.NEXT_PUBLIC_SMART_PLANNING_URL ||
+    'http://localhost:5174',
+  VITE_SAFETY_CENTER_URL:
+    process.env.VITE_SAFETY_CENTER_URL ||
+    process.env.NEXT_PUBLIC_SAFETY_CENTER_URL ||
+    'http://localhost:5175',
+  VITE_TRAVEL_COMMUNITY_URL:
+    process.env.VITE_TRAVEL_COMMUNITY_URL ||
+    process.env.NEXT_PUBLIC_TRAVEL_COMMUNITY_URL ||
+    'http://localhost:5177',
   AI_AGENT_URL: process.env.AI_AGENT_URL || 'http://127.0.0.1:5180',
 };
 
 const landingEnvironment = {
   ...sharedEnvironment,
-  VITE_AUTH_API_URL:
-    process.env.VITE_AUTH_API_URL || sharedEnvironment.NEXT_PUBLIC_AUTH_API_URL,
-  VITE_DASHBOARD_URL:
-    process.env.VITE_DASHBOARD_URL || 'http://localhost:5178',
-  VITE_SMART_PLANNING_URL:
-    process.env.VITE_SMART_PLANNING_URL || sharedEnvironment.NEXT_PUBLIC_SMART_PLANNING_URL,
-  VITE_SAFETY_CENTER_URL:
-    process.env.VITE_SAFETY_CENTER_URL || sharedEnvironment.NEXT_PUBLIC_SAFETY_CENTER_URL,
-  VITE_TRAVEL_COMMUNITY_URL:
-    process.env.VITE_TRAVEL_COMMUNITY_URL || sharedEnvironment.NEXT_PUBLIC_TRAVEL_COMMUNITY_URL,
 };
 
 const services = [

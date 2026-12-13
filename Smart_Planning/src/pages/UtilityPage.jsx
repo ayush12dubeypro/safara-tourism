@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { CrossAppNav } from '../components/Header';
 import { OFFICIAL_PROVIDERS } from '../config/providers';
 
 const content = {
@@ -18,8 +19,9 @@ const UtilityPage = ({ kind }) => {
 
   return (
     <div className="min-h-screen bg-[#f5f6f8]">
-      <header className="bg-white py-4 px-6 shadow-sm">
+      <header className="bg-white py-4 px-6 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <Link to="/" className="font-bold text-gray-900 flex items-center gap-2"><ArrowLeft size={18} /> SAFARA</Link>
+        <CrossAppNav light />
       </header>
       <main className="max-w-3xl mx-auto px-4 py-10">
         <section className="bg-white rounded-[32px] p-8 shadow-sm">

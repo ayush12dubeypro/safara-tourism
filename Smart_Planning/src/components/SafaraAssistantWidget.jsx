@@ -6,12 +6,12 @@ const SOS_PHRASES = [
   'help safara',
   'safara help',
   'help help',
-  'help me',
+  'hello help',
   'emergency',
   'sos',
   'save me',
   'bachao',
-  'मदद करो',
+  'मदद',
   'बचाओ',
 ];
 
@@ -21,7 +21,14 @@ function isSosVoiceCommand(text) {
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return norm === 'help' || SOS_PHRASES.some((phrase) => norm.includes(phrase));
+  if (!norm) return false;
+  if (/\bhelp\s+(me\s+)?(plan|book|find|search|compare|check|with)\b/.test(norm)) return false;
+  return (
+    norm === 'help' ||
+    /^(?:hello|hi|hey)\s+(?:hello\s+)*help(?:\s+help)*$/.test(norm) ||
+    /\bhelp\b/.test(norm) ||
+    SOS_PHRASES.some((phrase) => norm.includes(phrase))
+  );
 }
 
 export default function SafaraAssistantWidget() {
@@ -61,21 +68,64 @@ export default function SafaraAssistantWidget() {
     };
   }, []);
 
-  const activateSafetyAlert = () => {
+  const activateSafetyAlert = (heardText = '') => {
+    setOpen(true);
+    const buildSosActions = (coordsLabel = '') => {
+      const sosBody = encodeURIComponent(
+        `URGENT SAFARA SOS! I am in danger and need immediate help.${coordsLabel ? ` My live location: ${coordsLabel}` : ''}`,
+      );
+      return [
+        { label: 'SMS Family with Location', href: `sms:?body=${sosBody}` },
+        { label: 'WhatsApp Family SOS', href: `https://wa.me/?text=${sosBody}` },
+        { label: 'Call 112 (Emergency)', href: 'tel:112' },
+        { label: 'Call 181 (Women Helpline)', href: 'tel:181' },
+        { label: 'Open Safety Center SOS', href: `${safetyCenterUrl}/?tab=sos` },
+      ];
+    };
+
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 250);
+    } catch { /* audio cue optional */ }
+
     setMessages((prev) => [
       ...prev,
       {
         role: 'assistant',
         sos: true,
-        text: 'Emergency SOS triggered! Opening Safety Center SOS & emergency helplines right now.',
-        quickActions: [
-          { label: 'Open Safety Center SOS', href: `${safetyCenterUrl}/?tab=sos` },
-          { label: 'Call 112 (Emergency)', href: 'tel:112' },
-          { label: 'Call 181 (Women Helpline)', href: 'tel:181' },
-        ],
+        text: `Emergency SOS triggered${heardText ? ` (heard "${heardText}")` : ''}! Tap SMS Family or WhatsApp Family to send your location alert right now, or call 112 / 181.`,
+        quickActions: buildSosActions(),
       },
     ]);
-    speak('Emergency SOS activated. Please call 112 or 181 if you are in danger.');
+    speak('Emergency SOS activated. Tap SMS Family or Call 112 right now.');
+
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const mapLink = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
+          setMessages((prev) => {
+            const copy = [...prev];
+            for (let i = copy.length - 1; i >= 0; i -= 1) {
+              if (copy[i].sos) {
+                copy[i] = { ...copy[i], quickActions: buildSosActions(mapLink) };
+                break;
+              }
+            }
+            return copy;
+          });
+        },
+        () => {},
+        { timeout: 4000 },
+      );
+    }
   };
 
   const sendMessage = async (textToSend) => {
@@ -172,7 +222,7 @@ export default function SafaraAssistantWidget() {
         listeningRef.current = false;
         setListening(false);
         speech.stop();
-        activateSafetyAlert();
+        activateSafetyAlert(trimmed);
         return;
       }
       if (event.results[event.results.length - 1]?.isFinal) {
@@ -248,18 +298,28 @@ export default function SafaraAssistantWidget() {
           <div className="flex flex-wrap gap-1.5 border-b border-red-200 bg-red-50 px-2.5 py-2">
             <button
               type="button"
-              onClick={activateSafetyAlert}
+              onClick={() => activateSafetyAlert('1-Tap SOS')}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-2 text-xs font-bold text-white"
             >
               <ShieldAlert className="h-4 w-4" />
               <span>1-Tap SOS</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleVoiceListener}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-bold text-white ${
+                listening ? 'bg-orange-600 animate-pulse' : 'bg-slate-800'
+              }`}
+            >
+              {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+              <span>{listening ? 'Listening…' : 'Voice SOS'}</span>
             </button>
             <a
               href="tel:181"
               className="flex items-center gap-1 rounded-lg bg-red-900 px-2.5 py-2 text-xs font-bold text-white"
             >
               <PhoneCall className="h-3.5 w-3.5" />
-              <span>Women 181</span>
+              <span>181</span>
             </a>
             <a
               href="tel:112"

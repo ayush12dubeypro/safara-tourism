@@ -3,11 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Mic, MicOff, PhoneCall, Send, ShieldAlert, Volume2, VolumeX, X } from "lucide-react";
 
-const SOS_PHRASES = ["help safara", "safara help", "help help", "help me", "emergency", "sos", "save me", "bachao", "मदद करो", "बचाओ"];
+const SOS_PHRASES = ["help safara", "safara help", "help help", "hello help", "emergency", "sos", "save me", "bachao", "मदद", "बचाओ"];
 
 function isSosVoiceCommand(text: string) {
   const norm = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
-  return norm === "help" || SOS_PHRASES.some((phrase) => norm.includes(phrase));
+  if (!norm) return false;
+  if (/\bhelp\s+(me\s+)?(plan|book|find|search|compare|check|with)\b/.test(norm)) return false;
+  return (
+    norm === "help" ||
+    /^(?:hello|hi|hey)\s+(?:hello\s+)*help(?:\s+help)*$/.test(norm) ||
+    /\bhelp\b/.test(norm) ||
+    SOS_PHRASES.some((phrase) => norm.includes(phrase))
+  );
 }
 
 export default function DashboardAssistantPanel({ onClose }: { onClose: () => void }) {
@@ -52,21 +59,63 @@ export default function DashboardAssistantPanel({ onClose }: { onClose: () => vo
     };
   }, []);
 
-  const triggerSosView = () => {
+  const triggerSosView = (heardText = "") => {
+    const buildActions = (mapLink = "") => {
+      const sosBody = encodeURIComponent(
+        `URGENT SAFARA SOS! I am in danger and need immediate help.${mapLink ? ` My live location: ${mapLink}` : ""}`,
+      );
+      return [
+        { label: "SMS Family with Location", href: `sms:?body=${sosBody}` },
+        { label: "WhatsApp Family SOS", href: `https://wa.me/?text=${sosBody}` },
+        { label: "Call 112 (Emergency)", href: "tel:112" },
+        { label: "Call 181 (Women Helpline)", href: "tel:181" },
+        { label: "Open Safety Center SOS", href: `${safetyCenterUrl}/?tab=sos` },
+      ];
+    };
+
+    try {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 250);
+    } catch { /* audio alert optional */ }
+
     setMessages((prev) => [
       ...prev,
       {
         role: "assistant",
         sos: true,
-        text: "Emergency SOS activated! Open Safety Center SOS or tap 112 / 181 right now.",
-        quickActions: [
-          { label: "Open Safety Center SOS", href: `${safetyCenterUrl}/?tab=sos` },
-          { label: "Call 112 (Emergency)", href: "tel:112" },
-          { label: "Call 181 (Women Helpline)", href: "tel:181" },
-        ],
+        text: `Emergency SOS activated${heardText ? ` (heard "${heardText}")` : ""}! Tap SMS Family or WhatsApp Family to send your location alert right now, or call 112 / 181.`,
+        quickActions: buildActions(),
       },
     ]);
-    speak("Emergency SOS activated. Tap 112 or 181 for immediate help.");
+    speak("Emergency SOS activated. Tap SMS Family or 112 right now.");
+
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const mapLink = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
+          setMessages((prev) => {
+            const copy = [...prev];
+            for (let i = copy.length - 1; i >= 0; i -= 1) {
+              if (copy[i].sos) {
+                copy[i] = { ...copy[i], quickActions: buildActions(mapLink) };
+                break;
+              }
+            }
+            return copy;
+          });
+        },
+        () => {},
+        { timeout: 4000 },
+      );
+    }
   };
 
   const sendMessage = async (preset?: string) => {
@@ -152,7 +201,7 @@ export default function DashboardAssistantPanel({ onClose }: { onClose: () => vo
         listeningRef.current = false;
         setListening(false);
         speech.stop();
-        triggerSosView();
+        triggerSosView(trimmed);
         return;
       }
       if (event.results[event.results.length - 1]?.isFinal) {
@@ -202,9 +251,12 @@ export default function DashboardAssistantPanel({ onClose }: { onClose: () => vo
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, padding: "8px 10px", background: "#fef2f2", borderBottom: "1px solid #fecaca" }}>
-        <button type="button" onClick={triggerSosView} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, background: "#dc2626", color: "#fff", border: 0, borderRadius: 8, padding: "7px 8px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px 10px", background: "#fef2f2", borderBottom: "1px solid #fecaca" }}>
+        <button type="button" onClick={() => triggerSosView("1-Tap SOS")} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, background: "#dc2626", color: "#fff", border: 0, borderRadius: 8, padding: "7px 8px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
           <ShieldAlert size={14} /> 1-Tap SOS
+        </button>
+        <button type="button" onClick={toggleMic} style={{ display: "flex", alignItems: "center", gap: 4, background: listening ? "#ea580c" : "#1e293b", color: "#fff", border: 0, borderRadius: 8, padding: "7px 9px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+          {listening ? <MicOff size={13} /> : <Mic size={13} />} {listening ? "Listening…" : "Voice SOS"}
         </button>
         <a href="tel:181" style={{ display: "flex", alignItems: "center", gap: 4, background: "#7f1d1d", color: "#fff", borderRadius: 8, padding: "7px 9px", fontSize: 12, fontWeight: 700, textDecoration: "none" }}>
           <PhoneCall size={13} /> 181

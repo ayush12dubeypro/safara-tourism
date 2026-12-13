@@ -7,16 +7,17 @@ import ModeBanner from '../../components/feedback/ModeBanner';
 import { addDaysISO, formatDateShort } from '../../utils/date';
 import { formatCurrency, formatDuration, getLowestFare } from '../../utils/format';
 import { parseSearchParams, encodeSearchParams } from '../../utils/search';
+import { CrossAppNav } from '../../components/Header';
 
 const iconByType = { trains: Train, flights: Plane, buses: Bus, hotels: Hotel };
 const labels = { trains: 'Trains', flights: 'Flights', buses: 'Buses', hotels: 'Hotels' };
 
 function selectionFor(type, item, price) {
   if (type === 'hotels') {
-    return { type, id: item.id, title: item.name, summary: `${item.location.name} · ${item.location.area}`, dateLabel: `Room from ${formatCurrency(price)}` };
+    return { type, id: item.id, price, title: item.name, summary: `${item.location.name} · ${item.location.area}`, dateLabel: `Room from ${formatCurrency(price)}` };
   }
   const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator;
-  return { type, id: item.id, title, summary: `${item.origin?.name || item.origin?.code} -> ${item.destination?.name || item.destination?.code}`, dateLabel: `${formatDateShort(item.departure.date)} · ${item.departure.time}` };
+  return { type, id: item.id, price, title, summary: `${item.origin?.name || item.origin?.code} -> ${item.destination?.name || item.destination?.code}`, dateLabel: `${formatDateShort(item.departure.date)} · ${item.departure.time}` };
 }
 
 const ResultsPage = ({ type }) => {
@@ -164,7 +165,10 @@ const ResultsPage = ({ type }) => {
   return (
     <div className="min-h-screen bg-[#f5f6f8] pb-20">
       <header className="bg-white py-4 px-6 md:px-8 flex flex-wrap gap-4 justify-between items-center shadow-sm">
-        <Link to="/" className="flex items-center gap-2 font-bold text-gray-900"><ArrowLeft size={18} /> SAFARA</Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to="/" className="flex items-center gap-2 font-bold text-gray-900"><ArrowLeft size={18} /> SAFARA</Link>
+          <CrossAppNav light />
+        </div>
         <nav className="flex bg-gray-100 rounded-full p-1 overflow-x-auto">
           {Object.entries(labels).map(([key, label]) => {
             const TabIcon = iconByType[key];

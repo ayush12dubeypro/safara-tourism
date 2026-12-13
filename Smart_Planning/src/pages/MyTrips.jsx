@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { CrossAppNav } from '../components/Header';
 import TripCard from '../features/travelPlanning/components/TripCard';
 import SavedTripsList from '../features/travelPlanning/components/SavedTripsList';
 import { destinationIdeas } from '../features/travelPlanning/data/planningData';
@@ -31,8 +32,9 @@ const MyTrips = () => {
 
   return (
     <div className="min-h-screen bg-[#f5f6f8]">
-      <header className="bg-white py-4 px-6 shadow-sm">
+      <header className="bg-white py-4 px-6 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <Link to="/" className="font-bold text-gray-900 flex items-center gap-2"><ArrowLeft size={18} /> SAFARA</Link>
+        <CrossAppNav light />
       </header>
       <main className="max-w-5xl mx-auto px-4 py-10">
         <section className="bg-white rounded-[32px] p-8 shadow-sm mb-6">

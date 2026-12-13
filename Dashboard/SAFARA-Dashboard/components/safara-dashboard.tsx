@@ -21,6 +21,7 @@ import { appLinks } from "@/lib/app-links";
 import { getInitials, useAuth } from "@/components/auth-context";
 
 const navItems: Array<{ label: string; icon: LucideIcon; href: string }> = [
+  { label: "Landing Home", icon: Globe2, href: appLinks.landing },
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
   { label: "Smart Planning", icon: Route, href: appLinks.smartPlanningHome },
   { label: "Safety Center", icon: ShieldCheck, href: appLinks.safetyCenter },
@@ -195,13 +196,41 @@ function CurrentTrip() {
 
 const WEATHER_CITIES = [
   { name: "Mumbai", full: "Mumbai, Maharashtra", lat: 19.076, lon: 72.8777 },
-  { name: "Goa", full: "Goa, India", lat: 15.2993, lon: 74.124 },
-  { name: "Delhi", full: "New Delhi, Delhi", lat: 28.6139, lon: 77.209 },
-  { name: "Jaipur", full: "Jaipur, Rajasthan", lat: 26.9124, lon: 75.7873 },
-  { name: "Manali", full: "Manali, Himachal Pradesh", lat: 32.2432, lon: 77.1892 },
+  { name: "New Delhi", full: "New Delhi, Delhi", lat: 28.6139, lon: 77.209 },
+  { name: "Amaravati", full: "Amaravati, Andhra Pradesh", lat: 16.5062, lon: 80.648 },
+  { name: "Itanagar", full: "Itanagar, Arunachal Pradesh", lat: 27.0844, lon: 93.6053 },
+  { name: "Guwahati", full: "Guwahati, Assam", lat: 26.1445, lon: 91.7362 },
+  { name: "Patna", full: "Patna, Bihar", lat: 25.5941, lon: 85.1376 },
+  { name: "Raipur", full: "Raipur, Chhattisgarh", lat: 21.2514, lon: 81.6296 },
+  { name: "Panaji", full: "Panaji, Goa", lat: 15.4909, lon: 73.8278 },
+  { name: "Ahmedabad", full: "Ahmedabad, Gujarat", lat: 23.0225, lon: 72.5714 },
+  { name: "Gurugram", full: "Gurugram, Haryana", lat: 28.4595, lon: 77.0266 },
+  { name: "Shimla", full: "Shimla, Himachal Pradesh", lat: 31.1048, lon: 77.1734 },
+  { name: "Ranchi", full: "Ranchi, Jharkhand", lat: 23.3441, lon: 85.3096 },
   { name: "Bengaluru", full: "Bengaluru, Karnataka", lat: 12.9716, lon: 77.5946 },
-  { name: "Kolkata", full: "Kolkata, West Bengal", lat: 22.5726, lon: 88.3639 },
+  { name: "Kochi", full: "Kochi, Kerala", lat: 9.9312, lon: 76.2673 },
+  { name: "Bhopal", full: "Bhopal, Madhya Pradesh", lat: 23.2599, lon: 77.4126 },
+  { name: "Imphal", full: "Imphal, Manipur", lat: 24.817, lon: 93.9368 },
+  { name: "Shillong", full: "Shillong, Meghalaya", lat: 25.5788, lon: 91.8933 },
+  { name: "Aizawl", full: "Aizawl, Mizoram", lat: 23.7271, lon: 92.7176 },
+  { name: "Kohima", full: "Kohima, Nagaland", lat: 25.6751, lon: 94.1086 },
+  { name: "Bhubaneswar", full: "Bhubaneswar, Odisha", lat: 20.2961, lon: 85.8245 },
+  { name: "Amritsar", full: "Amritsar, Punjab", lat: 31.634, lon: 74.8723 },
+  { name: "Jaipur", full: "Jaipur, Rajasthan", lat: 26.9124, lon: 75.7873 },
+  { name: "Gangtok", full: "Gangtok, Sikkim", lat: 27.3389, lon: 88.6065 },
   { name: "Chennai", full: "Chennai, Tamil Nadu", lat: 13.0827, lon: 80.2707 },
+  { name: "Hyderabad", full: "Hyderabad, Telangana", lat: 17.385, lon: 78.4867 },
+  { name: "Agartala", full: "Agartala, Tripura", lat: 23.8315, lon: 91.2868 },
+  { name: "Lucknow", full: "Lucknow, Uttar Pradesh", lat: 26.8467, lon: 80.9462 },
+  { name: "Dehradun", full: "Dehradun, Uttarakhand", lat: 30.3165, lon: 78.0322 },
+  { name: "Kolkata", full: "Kolkata, West Bengal", lat: 22.5726, lon: 88.3639 },
+  { name: "Port Blair", full: "Port Blair, Andaman & Nicobar", lat: 11.6234, lon: 92.7265 },
+  { name: "Chandigarh", full: "Chandigarh, Chandigarh", lat: 30.7333, lon: 76.7794 },
+  { name: "Daman", full: "Daman, Dadra & Nagar Haveli & Daman & Diu", lat: 20.3974, lon: 72.8328 },
+  { name: "Srinagar", full: "Srinagar, Jammu & Kashmir", lat: 34.0837, lon: 74.7973 },
+  { name: "Leh", full: "Leh, Ladakh", lat: 34.1526, lon: 77.5771 },
+  { name: "Kavaratti", full: "Kavaratti, Lakshadweep", lat: 10.5593, lon: 72.6358 },
+  { name: "Puducherry", full: "Puducherry, Puducherry", lat: 11.9416, lon: 79.8083 },
 ];
 
 interface ActiveLocation {
@@ -266,7 +295,7 @@ function Weather({
             {activeLoc.source === "gps" && (
               <option value="__gps__" style={{ color: "#0f172a" }}>{activeLoc.name} (GPS)</option>
             )}
-            {WEATHER_CITIES.map((c) => <option key={c.name} value={c.name} style={{ color: "#0f172a" }}>{c.name}</option>)}
+            {WEATHER_CITIES.map((c) => <option key={c.name} value={c.name} style={{ color: "#0f172a" }}>{c.full}</option>)}
           </select>
           <p>{todayLabel}</p>
         </div>

@@ -24,7 +24,7 @@ export function EmergencySOSPage({ location, weather, contacts, outboxReady, pro
   const [audioUrl, setAudioUrl] = useState('');
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [levels, setLevels] = useState<number[]>(Array(34).fill(7));
-  const chunks = useRef<Blob[]>([]); const stream = useRef<MediaStream | null>(null); const analyserFrame = useRef<number | null>(null); const recognition = useRef<any>(null); const recordContext = useRef<AudioContext | null>(null);const finalTranscript=useRef('');const keywordTriggered=useRef(false);
+  const chunks = useRef<Blob[]>([]); const stream = useRef<MediaStream | null>(null); const analyserFrame = useRef<number | null>(null); const recognition = useRef<any>(null); const recordContext = useRef<AudioContext | null>(null);const finalTranscript=useRef('');const keywordTriggered=useRef(false);const recordingActive=useRef(false);
   const active = ['dispatching', 'queued_offline', 'delivered', 'partially_delivered', 'active'].includes(sos.status);
 
   useEffect(() => {
@@ -45,34 +45,117 @@ export function EmergencySOSPage({ location, weather, contacts, outboxReady, pro
 
   const startRecording = async () => {
     try {
-      if(!window.isSecureContext)throw new Error('Voice SOS requires HTTPS or localhost.');
-      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone recording is unsupported in this browser.');
-      const media = await navigator.mediaDevices.getUserMedia({ audio: true }); stream.current = media;
-      const value = new MediaRecorder(media); chunks.current = [];
-      finalTranscript.current='';keywordTriggered.current=false;setTranscript('');setVoiceStatus('Microphone access granted. Initializing voice trigger…');
-      value.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
-      value.onstop = () => { const blob = new Blob(chunks.current, { type: value.mimeType || 'audio/webm' }); setAudioUrl(URL.createObjectURL(blob)); setRecordingState('ready'); media.getTracks().forEach((track) => track.stop()); };
-      const context = new AudioContext(); recordContext.current = context; const source = context.createMediaStreamSource(media); const analyser = context.createAnalyser(); analyser.fftSize = 64; source.connect(analyser);
-      const bytes = new Uint8Array(analyser.frequencyBinCount);
-      const draw = () => { analyser.getByteFrequencyData(bytes); setLevels(Array.from(bytes).slice(0, 34).map((value) => Math.max(5, Math.round(value / 5)))); analyserFrame.current = requestAnimationFrame(draw); };
+      if (!window.isSecureContext) throw new Error('Voice SOS requires HTTPS or localhost.');
+      finalTranscript.current = '';
+      keywordTriggered.current = false;
+      recordingActive.current = true;
+      setTranscript('');
+      setVoiceStatus(`Initializing Voice SOS… Speak "${voiceLanguage(language).keywordLabel}" or "Hello Help Help".`);
+
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRecognition) {
-        const speech = new SpeechRecognition(); speech.lang = language; speech.continuous = true; speech.interimResults = true;speech.maxAlternatives=5;
-        speech.onstart=()=>setVoiceStatus(`Listening for “${voiceLanguage(language).keywordLabel}”… Speak clearly near the microphone.`);
-        speech.onnomatch=()=>setVoiceStatus(`Speech was heard but the keyword was not matched. Say “${voiceLanguage(language).keywordLabel}” clearly.`);
-        speech.onresult = (event: any) => { let interim='',alternatives='';for(let index=event.resultIndex;index<event.results.length;index+=1){const text=String(event.results[index][0].transcript||'').trim();if(event.results[index].isFinal)finalTranscript.current=`${finalTranscript.current} ${text}`.trim();else interim=`${interim} ${text}`.trim();for(let alternative=1;alternative<event.results[index].length;alternative+=1)alternatives=`${alternatives} ${String(event.results[index][alternative].transcript||'')}`.trim();}const heard=`${finalTranscript.current} ${interim}`.trim().slice(0,5000);setTranscript(heard);if(!keywordTriggered.current&&containsVoiceSOSKeyword(`${heard} ${alternatives}`,language)){keywordTriggered.current=true;setVoiceStatus('Emergency keyword detected. Dispatching SOS…');if(value.state!=='inactive')value.stop();speech.stop();if(analyserFrame.current)cancelAnimationFrame(analyserFrame.current);void recordContext.current?.close();recordContext.current=null;void sos.activate(message.trim()||voiceLanguage(language).emergencyMessage,heard,language);}};
-        speech.onerror = (event:any) => {if(!['aborted','no-speech'].includes(event.error))setVoiceStatus(`Voice recognition unavailable: ${event.error}. You can still send the typed message.`);};
-        speech.onend=()=>{if(value.state==='recording'&&!keywordTriggered.current){window.setTimeout(()=>{try{speech.start();}catch{/* recognition is already restarting */}},250);}};
+        const speech = new SpeechRecognition();
+        speech.lang = language;
+        speech.continuous = true;
+        speech.interimResults = true;
+        speech.maxAlternatives = 5;
+        speech.onstart = () => setVoiceStatus(`Listening for “${voiceLanguage(language).keywordLabel}” or “Hello Help”…`);
+        speech.onnomatch = () => setVoiceStatus(`Speech heard — say “Help Help” or “${voiceLanguage(language).keywordLabel}” clearly.`);
+        speech.onresult = (event: any) => {
+          let interim = '';
+          let alternatives = '';
+          for (let index = event.resultIndex; index < event.results.length; index += 1) {
+            const text = String(event.results[index][0].transcript || '').trim();
+            if (event.results[index].isFinal) finalTranscript.current = `${finalTranscript.current} ${text}`.trim();
+            else interim = `${interim} ${text}`.trim();
+            for (let alternative = 1; alternative < event.results[index].length; alternative += 1) {
+              alternatives = `${alternatives} ${String(event.results[index][alternative].transcript || '')}`.trim();
+            }
+          }
+          const heard = `${finalTranscript.current} ${interim}`.trim().slice(0, 5000);
+          setTranscript(heard);
+          if (!keywordTriggered.current && containsVoiceSOSKeyword(`${heard} ${alternatives}`, language)) {
+            keywordTriggered.current = true;
+            recordingActive.current = false;
+            setVoiceStatus('Emergency keyword detected! Triggering SOS & Family Alerts…');
+            try { if (recorder?.state && recorder.state !== 'inactive') recorder.stop(); } catch { /* noop */ }
+            try { speech.stop(); } catch { /* noop */ }
+            if (analyserFrame.current) cancelAnimationFrame(analyserFrame.current);
+            void recordContext.current?.close();
+            recordContext.current = null;
+            setRecordingState('idle');
+            void sos.activate(message.trim() || voiceLanguage(language).emergencyMessage, heard, language);
+          }
+        };
+        speech.onerror = (event: any) => {
+          if (!['aborted', 'no-speech'].includes(event.error)) {
+            setVoiceStatus(`Speech recognition notice (${event.error}). Hold SOS button or use Send Emergency Message below.`);
+          }
+        };
+        speech.onend = () => {
+          if (recordingActive.current && !keywordTriggered.current) {
+            window.setTimeout(() => {
+              try { speech.start(); } catch { /* already restarting */ }
+            }, 250);
+          }
+        };
         recognition.current = speech;
-      } else {
-        setVoiceStatus('Speech recognition is unsupported in this browser. Recording and manual SOS remain available.');
+        speech.start();
+        setRecordSeconds(0);
+        setRecordingState('recording');
       }
-      draw(); value.start(500); if(recognition.current)recognition.current.start(); setRecorder(value); setRecordSeconds(0); setRecordingState('recording');
-    } catch(cause) { const detail=cause instanceof DOMException&&cause.name==='NotAllowedError'?'Microphone permission was denied. Enable it in browser settings and try again.':cause instanceof Error?cause.message:'Microphone permission is required.';stream.current?.getTracks().forEach((track)=>track.stop());setRecordingState('idle');setVoiceStatus(`${detail} You can still type and send the emergency message.`); }
+
+      if (navigator.mediaDevices?.getUserMedia) {
+        try {
+          const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.current = media;
+          const value = new MediaRecorder(media);
+          chunks.current = [];
+          value.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
+          value.onstop = () => {
+            const blob = new Blob(chunks.current, { type: value.mimeType || 'audio/webm' });
+            setAudioUrl(URL.createObjectURL(blob));
+            setRecordingState('ready');
+            media.getTracks().forEach((track) => track.stop());
+          };
+          const context = new AudioContext();
+          recordContext.current = context;
+          const source = context.createMediaStreamSource(media);
+          const analyser = context.createAnalyser();
+          analyser.fftSize = 64;
+          source.connect(analyser);
+          const bytes = new Uint8Array(analyser.frequencyBinCount);
+          const draw = () => {
+            analyser.getByteFrequencyData(bytes);
+            setLevels(Array.from(bytes).slice(0, 34).map((val) => Math.max(5, Math.round(val / 5))));
+            analyserFrame.current = requestAnimationFrame(draw);
+          };
+          draw();
+          value.start(500);
+          setRecorder(value);
+          setRecordSeconds(0);
+          setRecordingState('recording');
+        } catch {
+          /* SpeechRecognition still works cleanly without simultaneous MediaRecorder stream */
+          if (!SpeechRecognition) {
+            throw new Error('Microphone recording is unavailable in this browser.');
+          }
+        }
+      } else if (!SpeechRecognition) {
+        throw new Error('Speech recognition and microphone recording are unsupported in this browser.');
+      }
+    } catch (cause) {
+      const detail = cause instanceof DOMException && cause.name === 'NotAllowedError'
+        ? 'Microphone permission was denied. Allow mic access in browser settings and try again.'
+        : cause instanceof Error ? cause.message : 'Microphone permission is required.';
+      stream.current?.getTracks().forEach((track) => track.stop());
+      setRecordingState('idle');
+      setVoiceStatus(`${detail} You can also hold SOS or tap Send Emergency Message below.`);
+    }
   };
   const togglePause = () => { if (!recorder) return; if (recorder.state === 'recording') { recorder.pause(); recognition.current?.stop(); setRecordingState('paused'); } else if (recorder.state === 'paused') { recorder.resume(); try { recognition.current?.start(); } catch { /* speech engine may still be stopping */ } setRecordingState('recording'); } };
-  const stopRecording = () => { if (recorder && recorder.state !== 'inactive') recorder.stop(); recognition.current?.stop(); void recordContext.current?.close(); recordContext.current = null; if (analyserFrame.current) cancelAnimationFrame(analyserFrame.current); setVoiceStatus(keywordTriggered.current?'Emergency keyword detected.':'Recording stopped. Review the transcript or send the message.'); };
-  const cancelRecording = () => { if (recorder && recorder.state !== 'inactive') { recorder.onstop = null; recorder.stop(); } recognition.current?.abort(); recognition.current = null; void recordContext.current?.close(); recordContext.current = null; stream.current?.getTracks().forEach((track) => track.stop()); setRecorder(null); setRecordingState('idle'); setRecordSeconds(0); setAudioUrl('');setTranscript('');finalTranscript.current='';keywordTriggered.current=false;setVoiceStatus('Voice trigger is off.'); };
+  const stopRecording = () => { recordingActive.current = false; if (recorder && recorder.state !== 'inactive') recorder.stop(); recognition.current?.stop(); void recordContext.current?.close(); recordContext.current = null; if (analyserFrame.current) cancelAnimationFrame(analyserFrame.current); setVoiceStatus(keywordTriggered.current?'Emergency keyword detected.':'Recording stopped. Review the transcript or send the message.'); };
+  const cancelRecording = () => { recordingActive.current = false; if (recorder && recorder.state !== 'inactive') { recorder.onstop = null; recorder.stop(); } recognition.current?.abort(); recognition.current = null; void recordContext.current?.close(); recordContext.current = null; stream.current?.getTracks().forEach((track) => track.stop()); setRecorder(null); setRecordingState('idle'); setRecordSeconds(0); setAudioUrl('');setTranscript('');finalTranscript.current='';keywordTriggered.current=false;setVoiceStatus('Voice trigger is off.'); };
 
   const readyContacts = contacts.filter((contact) => contact.enabled && contact.permissions.sosAlerts);
   const gpsReadinessLabel=location.sample?`GPS ${location.status==='stale'?'cached':'ready'}`:location.status==='requesting'?'Requesting location permission…':location.status==='denied'?'GPS blocked — allow in browser':location.error?.includes('insecure')?'GPS needs localhost or HTTPS':location.status==='unsupported'?'GPS unsupported in this browser':'Tap to enable GPS';
@@ -101,7 +184,33 @@ export function EmergencySOSPage({ location, weather, contacts, outboxReady, pro
         <div className="readiness-list">{readiness.map(({ label, ok, action, icon: Icon }) => <button key={label} onClick={action} disabled={!action} className={ok ? 'ok' : 'warn'}><Icon /><span>{label}</span>{ok ? <Check /> : <XCircle />}</button>)}</div>
         {sos.error && <div className="inline-error">{sos.error}</div>}
         {sos.event?.deliveries.length ? <div className="delivery-list">{sos.event.deliveries.map((delivery) => <div key={delivery.id}><span>{contacts.find((contact) => contact.id === delivery.contactId)?.name || 'Contact'}</span><b className={`delivery-${delivery.status}`}>{delivery.status.replaceAll('_', ' ')}</b></div>)}</div> : null}
-        {sos.status === 'queued_offline' && readyContacts[0] && <a className="button secondary full" href={`sms:${readyContacts.map((contact)=>contact.phoneE164).join(',')}?body=${encodeURIComponent(`${message}${location.sample ? ` https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : ''}`)}`}>Open SMS app</a>}
+        <div className="direct-family-alerts" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%', marginTop: 8 }}>
+          <a
+            className="button danger full"
+            href={`sms:${readyContacts.map((contact) => contact.phoneE164).join(',')}?body=${encodeURIComponent(`URGENT SOS! ${message}${location.sample ? ` My live location: https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : ''}`)}`}
+          >
+            SMS Family Now ({readyContacts.length})
+          </a>
+          {readyContacts[0] && (
+            <>
+              <a className="button primary full" href={`tel:${readyContacts[0].phoneE164}`}>
+                Call {readyContacts[0].name}
+              </a>
+              <a
+                className="button secondary full"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={`https://wa.me/${readyContacts[0].phoneE164.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`URGENT SOS! ${message}${location.sample ? ` Location: https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : ''}`)}`}
+              >
+                WhatsApp {readyContacts[0].name}
+              </a>
+            </>
+          )}
+          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+            <a className="button secondary" style={{ flex: 1, textAlign: 'center' }} href="tel:112">Call 112</a>
+            <a className="button secondary" style={{ flex: 1, textAlign: 'center' }} href="tel:181">Women 181</a>
+          </div>
+        </div>
         {active && <button className="button danger-outline full" onClick={() => void sos.resolve()}>Resolve SOS</button>}
         <div className="device-controls">
           <label><Flashlight /><span>Flash</span><input type="checkbox" checked={flash} onChange={(e) => setFlash(e.target.checked)} /><i /></label>

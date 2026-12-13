@@ -73,6 +73,222 @@ export const STATE_CULTURE_GUIDE = {
     latRange: [20.1, 24.7],
     lonRange: [68.1, 74.5],
   },
+  'Andhra Pradesh': {
+    state: 'Andhra Pradesh',
+    famousPlaces: ['Tirupati Temple', 'Araku Valley', 'RK Beach (Visakhapatnam)', 'Amaravati Stupa'],
+    famousFood: ['Pesarattu', 'Hyderabadi-style Gongura Biryani', 'Pootharekulu', 'Gutti Vankaya'],
+    culture: 'Kuchipudi classical dance, Kalamkari textiles, Buddhist heritage sites, and coastal spice traditions.',
+    latRange: [12.6, 19.1],
+    lonRange: [76.8, 84.8],
+  },
+  'Arunachal Pradesh': {
+    state: 'Arunachal Pradesh',
+    famousPlaces: ['Tawang Monastery', 'Ziro Valley', 'Sela Pass', 'Namdapha National Park'],
+    famousFood: ['Thukpa', 'Bamboo Shoot Curry', 'Apong', 'Momos & Zan'],
+    culture: 'Monpa & Apatani tribal festivals, Himalayan monasteries, woven cane crafts, and misty valley heritage.',
+    latRange: [26.6, 29.5],
+    lonRange: [91.5, 97.4],
+  },
+  Assam: {
+    state: 'Assam',
+    famousPlaces: ['Kaziranga National Park', 'Kamakhya Temple', 'Majuli River Island', 'Umananda'],
+    famousFood: ['Assam Laksa & Khorisa', 'Masor Tenga', 'Pitha', 'Assam Orthodox Tea'],
+    culture: 'Bihu harvest dances, Sattriya classical tradition, Muga golden silk weaving, and Brahmaputra river life.',
+    latRange: [24.1, 28.0],
+    lonRange: [89.7, 96.0],
+  },
+  Bihar: {
+    state: 'Bihar',
+    famousPlaces: ['Mahabodhi Temple (Bodh Gaya)', 'Nalanda Ruins', 'Rajgir Hills', 'Patna Sahib'],
+    famousFood: ['Litti Chokha', 'Sattu Paratha', 'Khaja', 'Thekua'],
+    culture: 'Ancient Buddhist and Jain heritage, Madhubani folk paintings, Chhath Puja, and classical riverfront traditions.',
+    latRange: [24.3, 27.5],
+    lonRange: [83.3, 88.3],
+  },
+  Chhattisgarh: {
+    state: 'Chhattisgarh',
+    famousPlaces: ['Chitrakote Falls', 'Bastar Palace', 'Sirpur Heritage Site', 'Barnawapara Sanctuary'],
+    famousFood: ['Chila & Faraa', 'Bafauri', 'Muthia', 'Dehrori'],
+    culture: 'Bell-metal Dhokra craft, tribal Dussehra in Bastar, Panthi folk music, and central Indian waterfalls.',
+    latRange: [17.8, 24.1],
+    lonRange: [80.2, 84.4],
+  },
+  Haryana: {
+    state: 'Haryana',
+    famousPlaces: ['Sultanpur Bird Sanctuary', 'Kurukshetra Brahma Sarovar', 'Pinjore Gardens', 'Morni Hills'],
+    famousFood: ['Bajra Khichdi', 'Kachri Ki Sabzi', 'Kadhi Pakora', 'Besan Masala Roti & Lassi'],
+    culture: 'Vedic heritage at Kurukshetra, Phag & Dhamal folk dances, Surajkund crafts, and pastoral warmth.',
+    latRange: [27.6, 30.9],
+    lonRange: [74.4, 77.6],
+  },
+  Jharkhand: {
+    state: 'Jharkhand',
+    famousPlaces: ['Hundru Falls', 'Baidyanath Dham (Deoghar)', 'Betla National Park', 'Patratu Valley'],
+    famousFood: ['Dhuska & Aloo Sabzi', 'Chilka Roti', 'Rugra', 'Thekua'],
+    culture: 'Sohrai & Kohvar wall art, Chhau dance heritage, Chota Nagpur plateaus, and vibrant Sarhul festivals.',
+    latRange: [21.9, 25.3],
+    lonRange: [83.3, 87.9],
+  },
+  Karnataka: {
+    state: 'Karnataka',
+    famousPlaces: ['Hampi Ruins', 'Mysore Palace', 'Coorg Coffee Estates', 'Lalbagh (Bengaluru)'],
+    famousFood: ['Bisi Bele Bath', 'Mysore Masala Dosa', 'Ragi Mudde', 'Coorg Pandi Curry & Filter Kaapi'],
+    culture: 'Carnatic & Hindustani music, Yakshagana theatre, Mysore silk, and Vijayanagara stone heritage.',
+    latRange: [11.5, 18.4],
+    lonRange: [74.0, 78.6],
+  },
+  'Madhya Pradesh': {
+    state: 'Madhya Pradesh',
+    famousPlaces: ['Khajuraho Temples', 'Sanchi Stupa', 'Bhimbetka Rock Shelters', 'Ujjain Mahakaleshwar'],
+    famousFood: ['Indori Poha & Jalebi', 'Dal Bafla', 'Bhutte Ka Kees', 'Mawa Bati'],
+    culture: 'Gond tribal paintings, Chanderi & Maheshwari weaves, heritage stepwells, and wildlife tiger reserves.',
+    latRange: [21.1, 26.9],
+    lonRange: [74.0, 82.8],
+  },
+  Manipur: {
+    state: 'Manipur',
+    famousPlaces: ['Loktak Lake', 'Kangla Fort', 'Keibul Lamjao Park', 'Shirui Hills'],
+    famousFood: ['Eromba', 'Chamthong', 'Kangsoi', 'Chak-hao Kheer'],
+    culture: 'Manipuri Raas Leela classical dance, Lai Haraoba festivals, handloom shawls, and floating phumdis.',
+    latRange: [23.8, 25.7],
+    lonRange: [93.0, 94.8],
+  },
+  Meghalaya: {
+    state: 'Meghalaya',
+    famousPlaces: ['Living Root Bridges (Cherrapunji)', 'Dawki River', 'Umiam Lake', 'Mawlynnong'],
+    famousFood: ['Jadoh', 'Dohneiiong', 'Tungrymbai', 'Pukhlein'],
+    culture: 'Khasi, Garo & Jaintia matrilineal traditions, Nongkrem folk dance, bamboo craftsmanship, and misty plateaus.',
+    latRange: [25.0, 26.1],
+    lonRange: [89.8, 92.8],
+  },
+  Mizoram: {
+    state: 'Mizoram',
+    famousPlaces: ['Reiek Tlang', 'Vantawng Falls', 'Phawngpui Blue Mountain', 'Tam Dil Lake'],
+    famousFood: ['Bai', 'Sawhchiar', 'Vawksa Rep', 'Mizo Chhangban'],
+    culture: 'Cheraw bamboo dance, Chapchar Kut spring festival, Puan textiles, and welcoming community spirit.',
+    latRange: [21.9, 24.5],
+    lonRange: [92.2, 93.4],
+  },
+  Nagaland: {
+    state: 'Nagaland',
+    famousPlaces: ['Dzukou Valley', 'Kisama Heritage Village', 'Kohima War Cemetery', 'Mokokchung'],
+    famousFood: ['Smoked Pork with Bamboo Shoot', 'Axone Chutney', 'Galho', 'Zutho'],
+    culture: 'Hornbill Festival traditions, distinctive tribal shawls, folk chants, and terraced hill agriculture.',
+    latRange: [25.2, 27.0],
+    lonRange: [93.3, 95.3],
+  },
+  Odisha: {
+    state: 'Odisha',
+    famousPlaces: ['Konark Sun Temple', 'Jagannath Temple (Puri)', 'Chilika Lake', 'Lingaraj Temple (Bhubaneswar)'],
+    famousFood: ['Dalma', 'Pakhala Bhata', 'Chhena Poda', 'Rasagola'],
+    culture: 'Odissi classical dance, Pattachitra scroll paintings, Sambalpuri ikat weaves, and coastal temple traditions.',
+    latRange: [17.8, 22.6],
+    lonRange: [81.4, 87.5],
+  },
+  Punjab: {
+    state: 'Punjab',
+    famousPlaces: ['Golden Temple (Amritsar)', 'Wagah Border', 'Jallianwala Bagh', 'Anandpur Sahib'],
+    famousFood: ['Sarson Da Saag & Makki Di Roti', 'Amritsari Kulcha', 'Chole Bhature', 'Patiala Lassi'],
+    culture: 'Bhangra & Gidda folk dances, Phulkari embroidery, langar community hospitality, and harvest Baisakhi.',
+    latRange: [29.5, 32.5],
+    lonRange: [73.9, 76.9],
+  },
+  Sikkim: {
+    state: 'Sikkim',
+    famousPlaces: ['Tsomgo Lake', 'Rumtek Monastery', 'Nathula Pass', 'Pelling Skywalk'],
+    famousFood: ['Phagshapa', 'Gundruk Soup', 'Thukpa & Momos', 'Chhurpi'],
+    culture: 'Lepcha, Bhutia & Nepali harmony, Losar mask dances, thangka art, and organic Himalayan lifestyle.',
+    latRange: [27.0, 28.1],
+    lonRange: [88.0, 88.9],
+  },
+  Telangana: {
+    state: 'Telangana',
+    famousPlaces: ['Charminar', 'Golconda Fort', 'Ramoji Film City', 'Ramappa Temple'],
+    famousFood: ['Hyderabadi Biryani', 'Sarva Pindi', 'Haleem', 'Qubani Ka Meetha'],
+    culture: 'Deccani Indo-Islamic heritage, Bathukamma floral festival, Bidriware craft, and Poychampally ikat.',
+    latRange: [15.8, 19.9],
+    lonRange: [77.2, 81.3],
+  },
+  Tripura: {
+    state: 'Tripura',
+    famousPlaces: ['Ujjayanta Palace', 'Neermahal', 'Unakoti Rock Carvings', 'Sepahijala'],
+    famousFood: ['Mui Borok', 'Chakhwi', 'Bangui Rice', 'Wahan Mosdeng'],
+    culture: 'Garia & Hojagiri folk dances, cane and bamboo handicrafts, royal palaces, and ancient rock sculptures.',
+    latRange: [22.9, 24.5],
+    lonRange: [91.1, 92.3],
+  },
+  'Uttar Pradesh': {
+    state: 'Uttar Pradesh',
+    famousPlaces: ['Taj Mahal (Agra)', 'Dashashwamedh Ghat (Varanasi)', 'Bara Imambara (Lucknow)', 'Ayodhya'],
+    famousFood: ['Lucknowi Tunday Kabab & Biryani', 'Banarasi Chaat & Lassi', 'Agra Petha', 'Bedmi Poori'],
+    culture: 'Kathak dance, Ganga Aarti heritage, Chikankari embroidery, Banarasi silk, and Ganga-Jamuni tehzeeb.',
+    latRange: [23.9, 30.4],
+    lonRange: [77.0, 84.6],
+  },
+  Uttarakhand: {
+    state: 'Uttarakhand',
+    famousPlaces: ['Rishikesh Laxman Jhula', 'Nainital Lake', 'Valley of Flowers', 'Kedarnath & Haridwar'],
+    famousFood: ['Kafuli', 'Aloo Ke Gutke', 'Bhang Ki Chutney', 'Bal Mithai'],
+    culture: 'Garhwali & Kumaoni folk traditions, yoga capitals, Aipan art, and sacred Himalayan pilgrim trails.',
+    latRange: [28.7, 31.4],
+    lonRange: [77.6, 81.0],
+  },
+  'Jammu and Kashmir': {
+    state: 'Jammu and Kashmir',
+    famousPlaces: ['Dal Lake (Srinagar)', 'Gulmarg', 'Pahalgam', 'Vaishno Devi'],
+    famousFood: ['Kashmiri Rogan Josh', 'Kahwa & Noon Chai', 'Rajma Chawal (Jammu)', 'Yakhni'],
+    culture: 'Pashmina & papier-mache craft, shikara houseboats, Sufi santoor melodies, and walnut wood carving.',
+    latRange: [32.3, 35.0],
+    lonRange: [73.7, 76.8],
+  },
+  Ladakh: {
+    state: 'Ladakh',
+    famousPlaces: ['Pangong Tso', 'Nubra Valley', 'Thiksey Monastery', 'Leh Palace'],
+    famousFood: ['Thukpa', 'Skyu', 'Tigmo & Butter Tea', 'Apricot Jam'],
+    culture: 'Tibetan Buddhist monasteries, Hemis Cham mask dance, pashmina pastures, and high-altitude passes.',
+    latRange: [32.5, 35.9],
+    lonRange: [75.8, 79.9],
+  },
+  Puducherry: {
+    state: 'Puducherry',
+    famousPlaces: ['Promenade Beach', 'White Town French Quarter', 'Auroville Matrimandir', 'Paradise Beach'],
+    famousFood: ['Creole & French-Tamil Fusion', 'Croissants & Filter Coffee', 'Seafood Bouillabaisse', 'Masala Dosai'],
+    culture: 'French colonial boulevards, Tamil coastal traditions, meditation retreats, and seaside cafes.',
+    latRange: [11.8, 12.1],
+    lonRange: [79.7, 79.9],
+  },
+  Chandigarh: {
+    state: 'Chandigarh',
+    famousPlaces: ['Rock Garden', 'Sukhna Lake', 'Rose Garden', 'Capitol Complex'],
+    famousFood: ['Chole Bhature', 'Butter Chicken', 'Stuffed Parathas', 'Lassi'],
+    culture: 'Le Corbusier modernist architecture, landscaped sectors, lakefront promenades, and Punjabi vitality.',
+    latRange: [30.6, 30.8],
+    lonRange: [76.7, 76.9],
+  },
+  'Andaman and Nicobar Islands': {
+    state: 'Andaman and Nicobar Islands',
+    famousPlaces: ['Radhanagar Beach', 'Cellular Jail', 'Ross Island', 'Baratang Caves'],
+    famousFood: ['Grilled Reef Seafood', 'Coconut Prawn Curry', 'Tropical Fruit Platters', 'Fish Amritsari'],
+    culture: 'Maritime island heritage, coral reef conservation, Nicobarese crafts, and historic island lighthouses.',
+    latRange: [6.7, 13.7],
+    lonRange: [92.2, 94.0],
+  },
+  Lakshadweep: {
+    state: 'Lakshadweep',
+    famousPlaces: ['Bangaram Atoll', 'Agatti Lagoon', 'Minicoy Lighthouse', 'Kavaratti Marine Aquarium'],
+    famousFood: ['Tuna Maas', 'Coconut Mus Kavaab', 'Kilanzhi', 'Batla Appam'],
+    culture: 'Kolkali & Parichakali folk dances, coral lagoon livelihoods, and coastal Maldivian-Malayalam heritage.',
+    latRange: [8.2, 12.4],
+    lonRange: [71.7, 73.7],
+  },
+  'Dadra and Nagar Haveli and Daman and Diu': {
+    state: 'Dadra and Nagar Haveli and Daman and Diu',
+    famousPlaces: ['Nagoa Beach (Diu)', 'Diu Fort', 'Jampore Beach', 'Vasona Lion Safari'],
+    famousFood: ['Portuguese-Gujarati Seafood', 'Khaman & Jetpur Farsan', 'Crab Masala', 'Tadi & Feni'],
+    culture: 'Warli folk art, coastal Portuguese forts, Tarpa tribal dances, and tranquil Arabian Sea shores.',
+    latRange: [20.1, 20.8],
+    lonRange: [70.8, 73.2],
+  },
 };
 
 export function haversineKm(lat1, lon1, lat2, lon2) {
@@ -201,7 +417,7 @@ export async function findNearbyRecommendations(
   });
 
   const elements = (overpassResult?.elements || []).filter((el) => el.tags?.name);
-  const stations = elements
+  const stationsFromOverpass = elements
     .filter((el) => el.tags?.railway === 'station' || el.tags?.station === 'subway')
     .map((el) => {
       const distanceKm = haversineKm(center.latitude, center.longitude, Number(el.lat), Number(el.lon));
@@ -216,6 +432,20 @@ export async function findNearbyRecommendations(
     })
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, 6);
+
+  const stations = stationsFromOverpass.length
+    ? stationsFromOverpass
+    : landmarks
+        .filter((item) => /station|metro|junction|terminus|railway/i.test(item.name))
+        .map((item) => ({
+          name: item.name,
+          category: /metro/i.test(item.name) ? 'metro_station' : 'railway_station',
+          distanceKm: item.distanceKm,
+          travelEstimate: item.travelEstimate,
+          latitude: item.latitude,
+          longitude: item.longitude,
+        }))
+        .slice(0, 6);
 
   const nearbyFoodSpots = elements
     .filter((el) => ['restaurant', 'cafe', 'fast_food'].includes(el.tags?.amenity))
