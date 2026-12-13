@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { CrossAppNav } from '../components/Header';
@@ -19,6 +19,7 @@ const fallbackPlan = {
 };
 
 const MyTrips = () => {
+  const [serverBookings, setServerBookings] = useState([]);
   const saved = loadTravelPlanningState();
   const plan = saved?.plan || fallbackPlan;
   const destination = destinationIdeas.find((item) => item.name === plan.destination) || destinationIdeas[0];
@@ -29,6 +30,15 @@ const MyTrips = () => {
     plannedCosts: saved?.plannedCosts || estimatePlannedCosts(plan),
     regions: [plan.destination, ...destination.highlights.slice(0, 2)],
   }), [saved, plan, destination]);
+
+  useEffect(() => {
+    fetch('/api/trips')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.ok && Array.isArray(json.trips)) setServerBookings(json.trips);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f5f6f8]">
@@ -43,6 +53,20 @@ const MyTrips = () => {
         </section>
 
         <div className="space-y-6">
+          {serverBookings.length > 0 && (
+            <section className="bg-white rounded-[32px] p-6 shadow-sm space-y-3">
+              <h2 className="text-xl font-bold text-gray-900">SAFARA Direct Bookings &amp; Passes</h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {serverBookings.map((b) => (
+                  <div key={b.id} className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm space-y-1">
+                    <div className="font-bold text-gray-900">{b.title || b.plan?.destination || b.id}</div>
+                    <div className="text-xs text-gray-600">Ref: {b.id} · Status: <strong>{b.paymentStatus || 'saved'}</strong></div>
+                    {b.amountInr && <div className="text-sm font-extrabold text-emerald-800">₹{Number(b.amountInr).toLocaleString('en-IN')}</div>}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <SavedTripsList
             trips={[tripCard]}
             onViewDetails={() => window.location.assign('/travel-planning')}
