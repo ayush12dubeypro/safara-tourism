@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Filter, Hotel, Plane, SlidersHorizontal, Train, Bus } from 'lucide-react';
+import { ArrowLeft, CreditCard, Filter, Hotel, Plane, SlidersHorizontal, Sparkles, Train, Bus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createCheckout, searchService } from '../../api/client';
 import HandoffModal from '../../components/booking/HandoffModal';
+import PartnerLogo from '../../components/booking/PartnerLogo';
 import ModeBanner from '../../components/feedback/ModeBanner';
 import { addDaysISO, formatDateShort } from '../../utils/date';
 import { formatCurrency, formatDuration, getLowestFare } from '../../utils/format';
@@ -33,6 +34,7 @@ const ResultsPage = ({ type }) => {
   const [handoffSelection, setHandoffSelection] = useState(null);
   const [providerMeta, setProviderMeta] = useState({ mode: 'demo', live: false, message: '' });
   const [checkoutError, setCheckoutError] = useState('');
+  const [comparisons, setComparisons] = useState([]);
   const Icon = iconByType[type];
 
   useEffect(() => {
@@ -44,9 +46,21 @@ const ResultsPage = ({ type }) => {
         setStatus('success');
       })
       .catch((requestError) => {
-        setError(requestError.message || 'We could not load results right now.');
-        setStatus('error');
+        if (requestError.name !== 'AbortError') {
+          setError(requestError.message || 'We could not load results right now.');
+          setStatus('error');
+        }
       });
+
+    const targetCity = params.toName || params.to || params.cityName || params.city || 'India';
+    const fromCity = params.fromName || params.from || '';
+    fetch(`/api/compare/${encodeURIComponent(type)}?city=${encodeURIComponent(targetCity)}&from=${encodeURIComponent(fromCity)}`, { signal: controller.signal })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.ok && Array.isArray(json.comparisons)) setComparisons(json.comparisons);
+      })
+      .catch(() => {});
+
     return () => controller.abort();
   }, [type, params]);
 
@@ -203,6 +217,59 @@ const ResultsPage = ({ type }) => {
             </div>
           </div>
         </section>
+        {comparisons.length > 0 && (
+          <section aria-label="Partner price comparison" className="bg-white rounded-[28px] p-5 shadow-sm border border-gray-100 mb-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-gray-900">Partner Price Comparison ({labels[type]})</h2>
+                <p className="text-xs text-gray-500">Compare market rates with partner logos and pay directly on SAFARA without leaving the site.</p>
+              </div>
+              <Link to="/booking/review" className="text-xs font-bold text-blue-600 hover:underline">Full comparison view</Link>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {comparisons.map((partner) => (
+                <div
+                  key={partner.id}
+                  className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${
+                    partner.isCheapest ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200 bg-gray-50/50'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 font-bold text-sm text-gray-900">
+                        <PartnerLogo partner={partner} size={24} />
+                        <span className="truncate">{partner.name}</span>
+                      </span>
+                      {partner.isCheapest && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                          <Sparkles size={10} /> Cheapest
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xl font-black text-gray-900">₹{partner.estimatedInr.toLocaleString('en-IN')}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelect({
+                        type,
+                        id: partner.id,
+                        price: partner.estimatedInr,
+                        title: `${labels[type]} — ${partner.name} Rate Match`,
+                        summary: routeSummary,
+                        dateLabel: `Benchmark rate ₹${partner.estimatedInr.toLocaleString('en-IN')}`,
+                      })
+                    }
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                  >
+                    <CreditCard size={13} />
+                    <span>Pay on SAFARA</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="flex flex-col lg:flex-row gap-6">
           <aside className="lg:w-[280px] shrink-0">
             <div className="bg-white rounded-[24px] p-5 shadow-sm sticky top-4">
