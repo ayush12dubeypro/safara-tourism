@@ -90,7 +90,7 @@ flowchart TD
 ## 5. Product & Engineering Roadmap
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph P1["Phase 1: Foundation (Completed)"]
         P1A["Multi-app workspace & root orchestrator"]
         P1B["Auth API with scrypt & session cookies"]

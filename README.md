@@ -13,7 +13,7 @@ Each domain keeps its own framework, runtime, and dependencies inside its applic
 ## System Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     User(["Traveler / Browser"]) --> Landing["Landing Page (Vite + React :5173)"]
     Landing -->|"Register / Sign In (HttpOnly Cookie)"| Auth["Auth API (Node HTTP :5179)"]
     Landing -->|"Authenticated Session"| Dash["Dashboard (Vite + React :5178/dashboard)"]
@@ -55,7 +55,7 @@ flowchart LR
 ## Development Roadmap Overview
 
 ```mermaid
-flowchart LR
+flowchart TB
     P1["Phase 1: Foundation\nMulti-app workspace, shared Auth API, root dev launcher"] --> P2["Phase 2: Core Modules\nSmart Planning, Safety Center SOS & tracking, Community & Shorts"]
     P2 --> P3["Phase 3: Production Hardening\nManaged DB persistence, live SMS/Push/Booking keys, full media hosting"]
 ```

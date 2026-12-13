@@ -33,7 +33,7 @@ export default function DestinationCard({ dest, large }) {
       role="button"
       aria-label={`Watch video of ${dest.name}`}
     >
-      <img src={dest.poster} alt={dest.alt} loading="lazy" decoding="async" />
+      <img src={dest.poster} alt={dest.alt} loading="eager" decoding="async" />
       <div className="dest-card-overlay">
         <h3 className="dest-card-title">{dest.name}</h3>
         {dest.subtitle && <p className="dest-card-subtitle">{dest.subtitle}</p>}
