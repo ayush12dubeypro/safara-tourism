@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Calendar, ArrowRightLeft, User, MapPin, Train } from 'lucide-react';
+import { Search, Calendar, ArrowRightLeft, User, MapPin, Navigation, Train } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Autocomplete from './forms/Autocomplete';
-import { airports, cities, stations } from '../data/demo/locations';
+import { airports, cities, findNearestLocation, stations } from '../data/demo/locations';
 import { addDaysISO, formatDateShort, todayISO } from '../utils/date';
 import { buildResultUrl, validateSearch } from '../utils/search';
 
@@ -12,7 +12,7 @@ const today = todayISO();
 const defaultState = {
   Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN' },
   Flights: { from: airports[0], to: airports[1], departureDate: today, returnDate: addDaysISO(today, 3), tripType: 'oneway', travellers: 1, cabin: 'Economy' },
-  Bus: { from: cities[4], to: cities[2], date: today },
+  Bus: { from: cities[0], to: cities[2], date: today },
   Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
 };
 
@@ -30,12 +30,52 @@ const SearchWidget = ({ activeMode }) => {
   const navigate = useNavigate();
   const [state, setState] = useState(defaultState);
   const [errors, setErrors] = useState({});
+  const [gpsCityLabel, setGpsCityLabel] = useState('');
+  const manualOriginRef = useRef(false);
 
   const values = state[activeMode];
   const serviceType = activeMode === 'Bus' ? 'buses' : activeMode.toLowerCase();
   const mapIcon = <MapPin className="w-5 h-5" />;
 
+  const applyGpsOrigin = (force = false) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (manualOriginRef.current && !force) return;
+        const { latitude, longitude } = pos.coords;
+        const nearStation = findNearestLocation(stations, latitude, longitude);
+        const nearAirport = findNearestLocation(airports, latitude, longitude);
+        const nearCity = findNearestLocation(cities, latitude, longitude);
+        setState((current) => ({
+          ...current,
+          Trains: {
+            ...current.Trains,
+            from: nearStation || current.Trains.from,
+            to: nearStation?.code === current.Trains.to?.code ? (stations.find((s) => s.code !== nearStation.code) || current.Trains.to) : current.Trains.to,
+          },
+          Flights: {
+            ...current.Flights,
+            from: nearAirport || current.Flights.from,
+            to: nearAirport?.code === current.Flights.to?.code ? (airports.find((a) => a.code !== nearAirport.code) || current.Flights.to) : current.Flights.to,
+          },
+          Bus: {
+            ...current.Bus,
+            from: nearCity || current.Bus.from,
+          },
+        }));
+        if (nearCity?.name) setGpsCityLabel(nearCity.name);
+      },
+      () => {},
+      { timeout: 5000 },
+    );
+  };
+
+  useEffect(() => {
+    applyGpsOrigin(false);
+  }, []);
+
   const update = (patch) => {
+    if ('from' in patch) manualOriginRef.current = true;
     setState((current) => ({ ...current, [activeMode]: { ...current[activeMode], ...patch } }));
     setErrors({});
   };
@@ -199,11 +239,14 @@ const SearchWidget = ({ activeMode }) => {
           {Object.values(errors)[0]}
         </div>
       )}
-      <motion.div className="bg-[#ccf2d9] rounded-b-[24px] px-8 py-3.5 flex flex-wrap justify-center gap-6 md:gap-10 text-[11px] font-bold text-green-900 -mt-6 pt-8 w-[96%] z-0" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
+      <motion.div className="bg-[#ccf2d9] rounded-b-[24px] px-8 py-3.5 flex flex-wrap items-center justify-center gap-5 md:gap-8 text-[11px] font-bold text-green-900 -mt-6 pt-8 w-[96%] z-0" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
+        <button type="button" onClick={() => applyGpsOrigin(true)} className="inline-flex items-center gap-1 rounded-full bg-emerald-700/15 px-3 py-1 hover:bg-emerald-700/25 transition-colors">
+          <Navigation className="w-3 h-3" />
+          <span>{gpsCityLabel ? `GPS Origin: ${gpsCityLabel}` : 'Use Current GPS Location'}</span>
+        </button>
         <span>SAFARA Direct Comparison</span>
         <span>On-Site UPI &amp; Razorpay</span>
         <span>Demo data labelled</span>
-        <span>Zero external redirects</span>
       </motion.div>
     </div>
   );

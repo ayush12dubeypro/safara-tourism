@@ -1,43 +1,62 @@
 export const stations = [
-  { code: 'JWB', name: 'Jawai Bandh', city: 'Pali', state: 'Rajasthan', aliases: ['jawai bandh railway station'] },
-  { code: 'BDTS', name: 'Bandra Terminus', city: 'Mumbai', state: 'Maharashtra', aliases: ['bandra', 'mumbai bandra'] },
-  { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai', state: 'Maharashtra', aliases: ['bombay central', 'mumbai'] },
-  { code: 'NDLS', name: 'New Delhi', city: 'Delhi', state: 'Delhi', aliases: ['new delhi railway station', 'delhi'] },
-  { code: 'CSMT', name: 'Chhatrapati Shivaji Terminus', city: 'Mumbai', state: 'Maharashtra', aliases: ['mumbai cst', 'vt'] },
-  { code: 'PUNE', name: 'Pune Junction', city: 'Pune', state: 'Maharashtra', aliases: ['pune'] },
-  { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad', state: 'Gujarat', aliases: ['ahmedabad'] },
-  { code: 'JP', name: 'Jaipur Junction', city: 'Jaipur', state: 'Rajasthan', aliases: ['jaipur'] },
-  { code: 'SBC', name: 'KSR Bengaluru', city: 'Bengaluru', state: 'Karnataka', aliases: ['bangalore', 'bengaluru'] },
-  { code: 'HYB', name: 'Hyderabad Deccan', city: 'Hyderabad', state: 'Telangana', aliases: ['hyderabad', 'secunderabad'] },
-  { code: 'MAS', name: 'MGR Chennai Central', city: 'Chennai', state: 'Tamil Nadu', aliases: ['chennai central'] },
-  { code: 'HWH', name: 'Howrah Junction', city: 'Kolkata', state: 'West Bengal', aliases: ['kolkata howrah'] },
-  { code: 'LKO', name: 'Lucknow Charbagh', city: 'Lucknow', state: 'Uttar Pradesh', aliases: ['lucknow'] },
-  { code: 'MAO', name: 'Madgaon Junction', city: 'Goa', state: 'Goa', aliases: ['goa', 'margao'] },
-  { code: 'GHY', name: 'Guwahati Junction', city: 'Guwahati', state: 'Assam', aliases: ['guwahati'] },
+  { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai', state: 'Maharashtra', lat: 18.969, lon: 72.8193, aliases: ['bombay central', 'mumbai'] },
+  { code: 'NDLS', name: 'New Delhi', city: 'Delhi', state: 'Delhi', lat: 28.6419, lon: 77.2194, aliases: ['new delhi railway station', 'delhi'] },
+  { code: 'BDTS', name: 'Bandra Terminus', city: 'Mumbai', state: 'Maharashtra', lat: 19.0626, lon: 72.8412, aliases: ['bandra', 'mumbai bandra'] },
+  { code: 'CSMT', name: 'Chhatrapati Shivaji Terminus', city: 'Mumbai', state: 'Maharashtra', lat: 18.9398, lon: 72.8355, aliases: ['mumbai cst', 'vt'] },
+  { code: 'JWB', name: 'Jawai Bandh', city: 'Pali', state: 'Rajasthan', lat: 25.0937, lon: 73.1497, aliases: ['jawai bandh railway station'] },
+  { code: 'PUNE', name: 'Pune Junction', city: 'Pune', state: 'Maharashtra', lat: 18.5289, lon: 73.8744, aliases: ['pune'] },
+  { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad', state: 'Gujarat', lat: 23.0268, lon: 72.6009, aliases: ['ahmedabad'] },
+  { code: 'JP', name: 'Jaipur Junction', city: 'Jaipur', state: 'Rajasthan', lat: 26.9196, lon: 75.7878, aliases: ['jaipur'] },
+  { code: 'SBC', name: 'KSR Bengaluru', city: 'Bengaluru', state: 'Karnataka', lat: 12.9781, lon: 77.5697, aliases: ['bangalore', 'bengaluru'] },
+  { code: 'HYB', name: 'Hyderabad Deccan', city: 'Hyderabad', state: 'Telangana', lat: 17.3924, lon: 78.4673, aliases: ['hyderabad', 'secunderabad'] },
+  { code: 'MAS', name: 'MGR Chennai Central', city: 'Chennai', state: 'Tamil Nadu', lat: 13.0827, lon: 80.2757, aliases: ['chennai central'] },
+  { code: 'HWH', name: 'Howrah Junction', city: 'Kolkata', state: 'West Bengal', lat: 22.5839, lon: 88.3426, aliases: ['kolkata howrah'] },
+  { code: 'LKO', name: 'Lucknow Charbagh', city: 'Lucknow', state: 'Uttar Pradesh', lat: 26.8318, lon: 80.9212, aliases: ['lucknow'] },
+  { code: 'MAO', name: 'Madgaon Junction', city: 'Goa', state: 'Goa', lat: 15.2689, lon: 73.9693, aliases: ['goa', 'margao'] },
+  { code: 'GHY', name: 'Guwahati Junction', city: 'Guwahati', state: 'Assam', lat: 26.1824, lon: 91.7506, aliases: ['guwahati'] },
 ];
 
 export const airports = [
-  { code: 'DEL', name: 'Indira Gandhi International Airport', city: 'Delhi' },
-  { code: 'BOM', name: 'Chhatrapati Shivaji Maharaj International Airport', city: 'Mumbai' },
-  { code: 'BLR', name: 'Kempegowda International Airport', city: 'Bengaluru' },
-  { code: 'GOI', name: 'Dabolim Airport', city: 'Goa' },
-  { code: 'MAA', name: 'Chennai International Airport', city: 'Chennai' },
-  { code: 'CCU', name: 'Netaji Subhas Chandra Bose International Airport', city: 'Kolkata' },
-  { code: 'HYD', name: 'Rajiv Gandhi International Airport', city: 'Hyderabad' },
-  { code: 'JAI', name: 'Jaipur International Airport', city: 'Jaipur' },
+  { code: 'BOM', name: 'Chhatrapati Shivaji Maharaj International Airport', city: 'Mumbai', lat: 19.0896, lon: 72.8656 },
+  { code: 'DEL', name: 'Indira Gandhi International Airport', city: 'Delhi', lat: 28.5562, lon: 77.1 },
+  { code: 'BLR', name: 'Kempegowda International Airport', city: 'Bengaluru', lat: 13.1986, lon: 77.7066 },
+  { code: 'GOI', name: 'Dabolim Airport', city: 'Goa', lat: 15.3808, lon: 73.8314 },
+  { code: 'MAA', name: 'Chennai International Airport', city: 'Chennai', lat: 12.9941, lon: 80.1709 },
+  { code: 'CCU', name: 'Netaji Subhas Chandra Bose International Airport', city: 'Kolkata', lat: 22.652, lon: 88.4463 },
+  { code: 'HYD', name: 'Rajiv Gandhi International Airport', city: 'Hyderabad', lat: 17.2403, lon: 78.4294 },
+  { code: 'JAI', name: 'Jaipur International Airport', city: 'Jaipur', lat: 26.8242, lon: 75.8122 },
 ];
 
 export const cities = [
-  { code: 'DELHI', name: 'New Delhi', state: 'Delhi' },
-  { code: 'MUMBAI', name: 'Mumbai', state: 'Maharashtra' },
-  { code: 'GOA', name: 'Goa', state: 'Goa' },
-  { code: 'JAIPUR', name: 'Jaipur', state: 'Rajasthan' },
-  { code: 'BENGALURU', name: 'Bengaluru', state: 'Karnataka' },
-  { code: 'CHENNAI', name: 'Chennai', state: 'Tamil Nadu' },
-  { code: 'HYDERABAD', name: 'Hyderabad', state: 'Telangana' },
-  { code: 'KOLKATA', name: 'Kolkata', state: 'West Bengal' },
-  { code: 'MANALI', name: 'Manali', state: 'Himachal Pradesh' },
+  { code: 'MUMBAI', name: 'Mumbai', state: 'Maharashtra', lat: 19.076, lon: 72.8777 },
+  { code: 'DELHI', name: 'New Delhi', state: 'Delhi', lat: 28.6139, lon: 77.209 },
+  { code: 'GOA', name: 'Goa', state: 'Goa', lat: 15.2993, lon: 74.124 },
+  { code: 'JAIPUR', name: 'Jaipur', state: 'Rajasthan', lat: 26.9124, lon: 75.7873 },
+  { code: 'BENGALURU', name: 'Bengaluru', state: 'Karnataka', lat: 12.9716, lon: 77.5946 },
+  { code: 'CHENNAI', name: 'Chennai', state: 'Tamil Nadu', lat: 13.0827, lon: 80.2707 },
+  { code: 'HYDERABAD', name: 'Hyderabad', state: 'Telangana', lat: 17.385, lon: 78.4867 },
+  { code: 'KOLKATA', name: 'Kolkata', state: 'West Bengal', lat: 22.5726, lon: 88.3639 },
+  { code: 'MANALI', name: 'Manali', state: 'Himachal Pradesh', lat: 32.2432, lon: 77.1892 },
 ];
+
+export function findNearestLocation(collection, lat, lon) {
+  if (!Array.isArray(collection) || !collection.length || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return collection?.[0] || null;
+  }
+  let best = collection[0];
+  let bestScore = Infinity;
+  for (const item of collection) {
+    if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
+    const dLat = item.lat - lat;
+    const dLon = item.lon - lon;
+    const score = dLat * dLat + dLon * dLon;
+    if (score < bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+  return best;
+}
 
 export function searchLocations(collection, query) {
   const q = (query || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
