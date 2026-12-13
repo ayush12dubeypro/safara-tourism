@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Mic, MicOff, PhoneCall, Send, ShieldAlert, Volume2, VolumeX, X } from 'lucide-react';
+import { loadTravelPlanningState, saveTravelPlanningState } from '../features/travelPlanning/utils/storage';
 
 const SOS_PHRASES = [
   'help safara',
@@ -90,6 +91,7 @@ export default function SafaraAssistantWidget() {
 
     setBusy(true);
     try {
+      const tripContext = loadTravelPlanningState();
       const response = await fetch('/api/agent/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,12 +100,19 @@ export default function SafaraAssistantWidget() {
           senior_mode: seniorMode,
           language: 'en-IN',
           traveler_profile: seniorMode ? 'senior' : 'woman',
+          trip_context: tripContext,
         }),
       });
       const data = await response.json();
       if (data.sos_triggered) {
         activateSafetyAlert();
         return;
+      }
+      if (data.plan_update && tripContext?.plan) {
+        saveTravelPlanningState({
+          ...tripContext,
+          plan: { ...tripContext.plan, ...data.plan_update },
+        });
       }
       setMessages((prev) => [
         ...prev,
