@@ -1,63 +1,85 @@
-# SAFARA Platform
+# SAFARA — Smart Tourism, Safety & Community Platform
 
-SAFARA is organized as a single multi-application workspace. Each domain keeps
-its own framework and dependencies, while the repository root provides shared
-commands and cross-application navigation.
+SAFARA is an integrated multi-application tourism platform designed around the complete traveler lifecycle: **destination discovery**, **authenticated trip dashboarding**, **smart travel planning**, **real-time traveler safety & SOS**, and **community travel sharing**.
 
-## Applications
+Each domain keeps its own framework, runtime, and dependencies inside its application directory, while the repository root provides unified orchestration (`scripts/dev.mjs`), shared authentication (`scripts/auth-server.mjs`), and cross-application navigation.
 
-| Application | Directory | Local URL |
-| --- | --- | --- |
-| Landing Page | `SAFARA-Landing-page` | `http://localhost:5173` |
-| Dashboard | `Dashboard/SAFARA-Dashboard` | `http://localhost:5178/dashboard` |
-| Authentication API | `scripts/auth-server.mjs` | `http://localhost:5179/api/auth/health` |
-| Smart Planning | `Smart_Planning` | `http://localhost:5174` |
-| Smart Planning API | `Smart_Planning/server` | `http://localhost:3001/api/health` |
-| Safety Center | `Safety_Center` | `http://localhost:5175` |
-| Safety Center API | `Safety_Center/server` | `http://localhost:5176/api/health` |
-| Travel Community | `Travel Community` | `http://localhost:5177/community` |
+> **Explore the thinking & system design:**
+> - [Plan of Thought & Product Roadmap](docs/PLAN_OF_THOUGHT.md) — Problem framing, live feature & trip-planning inventory, architectural trade-offs, and roadmap.
+> - [System Architecture & APIs](docs/ARCHITECTURE.md) — Service topology, authentication sequence, UI modules, and backend API breakdown.
 
-## Run the integrated platform
+---
 
-Install each application once using its existing lockfile, then run from the
-repository root:
+## System Architecture
+
+```mermaid
+flowchart LR
+    User(["Traveler / Browser"]) --> Landing["Landing Page (Vite + React :5173)"]
+    Landing -->|"Register / Sign In (HttpOnly Cookie)"| Auth["Auth API (Node HTTP :5179)"]
+    Landing -->|"Authenticated Session"| Dash["Dashboard (Vite + React :5178/dashboard)"]
+
+    Dash --> SmartWeb["Smart Planning Web (Vite + React :5174)"]
+    SmartWeb --> SmartAPI["Smart Planning API (Node HTTP :3001)"]
+
+    Dash --> SafetyWeb["Safety Center Web (Vite + React :5175)"]
+    SafetyWeb <-->|"REST + Socket.IO"| SafetyAPI["Safety Center API (Express + Socket.IO :5176)"]
+
+    Dash --> Community["Travel Community (Next.js :5177/community)"]
+```
+
+---
+
+## Applications & Feature Plans
+
+| Application / Service | Directory | Key Modules & Live Plans | Local URL |
+| --- | --- | --- | --- |
+| **Landing Page** | `SAFARA-Landing-page` | 29 India destinations across 5 regions, 6 Smart Features, 3-step guide, inline Sign In / Register modals | `http://localhost:5173` |
+| **Dashboard** | `Dashboard/SAFARA-Dashboard` | Auth-gated traveler hub (`/dashboard`, `/leaderboard`, `/profile`) linking all SAFARA modules | `http://localhost:5178/dashboard` |
+| **Authentication API** | `scripts/auth-server.mjs` | `scrypt` password hashing, `data/users.json` store, 7-day `HttpOnly` cookie sessions (`safara_session`) | `http://localhost:5179/api/auth/health` |
+| **Smart Planning Web** | `Smart_Planning` | 4-mode search (Trains, Flights, Bus, Hotels), PNR/Train Status/Seat tools, `/travel-planning` itinerary, budget & safety-mode builder | `http://localhost:5174` |
+| **Smart Planning API** | `Smart_Planning/server` | Search, locations, idempotent revalidate/checkout, allowlisted official provider handoffs, PNR validation | `http://localhost:3001/api/health` |
+| **Safety Center Web** | `Safety_Center` | 4 tabs: 3s Hold & Voice SOS (`en`/`hi`/`mr`), Live Leaflet Monitoring, Incident Reporting with offline queue, Verified Contacts & India helplines | `http://localhost:5175` |
+| **Safety Center API** | `Safety_Center/server` | Contacts & verification, SOS dispatch/retries, GPS sessions, revocable share links, check-in escalation, evidence uploads | `http://localhost:5176/api/health` |
+| **Travel Community** | `Travel Community` | `/community` (Forum, Reviews, Traveler Connect) and `/shorts` (`For You`, `Following`, `Nearby` video feeds) | `http://localhost:5177/community` |
+
+---
+
+## Contributors
+
+- **Daivik Jaiswal** — Team Lead
+- **Pradeep Jaiswal** — UI/UX Designer
+- **Ayush Dubey** — Data Analyst
+
+---
+
+## Development Roadmap Overview
+
+```mermaid
+flowchart LR
+    P1["Phase 1: Foundation\nMulti-app workspace, shared Auth API, root dev launcher"] --> P2["Phase 2: Core Modules\nSmart Planning, Safety Center SOS & tracking, Community & Shorts"]
+    P2 --> P3["Phase 3: Production Hardening\nManaged DB persistence, live SMS/Push/Booking keys, full media hosting"]
+```
+
+---
+
+## Run the Integrated Platform
+
+Install each application's dependencies once using its lockfile (and build the Safety Center server bundle if `Safety_Center/dist-server/index.js` is not yet generated), then start the full platform from the repository root:
 
 ```powershell
 npm run dev
 ```
 
-The root process starts the landing page, dashboard, Smart Planning web
-application and API, Safety Center web application and API, and Travel
-Community together. Open `http://localhost:5173` to enter the platform through
-the landing page. Press
-`Ctrl+C` once to stop the platform.
+The root launcher ([scripts/dev.mjs](scripts/dev.mjs)) starts the Auth API, Landing Page, Dashboard, Smart Planning web + API, Safety Center web + API, and Travel Community together. Open `http://localhost:5173` to enter the platform through the landing page. Press `Ctrl+C` once to stop all services.
 
-## Cross-application configuration
+---
 
-The landing page reads `VITE_DASHBOARD_URL`, `VITE_SMART_PLANNING_URL`,
-`VITE_SAFETY_CENTER_URL`, and `VITE_TRAVEL_COMMUNITY_URL`. The integrated local
-launcher supplies the local service URLs automatically. Login and registration
-stay on the landing page. Registration records are stored in `data/users.json`
-with hashed passwords. After a verified login, the session cookie unlocks the
-dashboard. Landing-page feature cards remain informational and do not navigate.
+## Cross-Application Configuration
 
-The dashboard reads `NEXT_PUBLIC_SMART_PLANNING_URL`. The integrated local
-launcher supplies `http://localhost:5174` automatically. The two controls
-labelled Smart Planning open that home page, while trip-planning CTAs append
-`/travel-planning`. Set the variable in deployment environments to the
-deployed Smart Planning base URL.
+- **Landing Page (`SAFARA-Landing-page`)** reads `VITE_AUTH_API_URL`, `VITE_DASHBOARD_URL`, `VITE_SMART_PLANNING_URL`, `VITE_SAFETY_CENTER_URL`, and `VITE_TRAVEL_COMMUNITY_URL`. Registration records are stored in `data/users.json` with salted `scrypt` password hashes, and verified logins issue an `HttpOnly` session cookie (`safara_session`) that unlocks the dashboard.
+- **Dashboard (`Dashboard/SAFARA-Dashboard`)** reads `NEXT_PUBLIC_AUTH_API_URL`, `NEXT_PUBLIC_SMART_PLANNING_URL`, `NEXT_PUBLIC_SAFETY_CENTER_URL`, and `NEXT_PUBLIC_TRAVEL_COMMUNITY_URL` (the Smart Planning trip CTAs append `/travel-planning`, and Travel Community controls open `/community`).
+- **Root launcher (`scripts/dev.mjs`)** injects all local service URLs automatically during development.
 
-The dashboard reads `NEXT_PUBLIC_SAFETY_CENTER_URL` for the Safety Center
-home page. The integrated launcher supplies `http://localhost:5175` locally.
+## Architecture Rule
 
-The dashboard reads `NEXT_PUBLIC_TRAVEL_COMMUNITY_URL` for the Travel
-Community application. The integrated launcher supplies
-`http://localhost:5177` locally, and both Dashboard controls open its
-`/community` landing page.
-
-## Architecture rule
-
-Keep domain-specific UI inside its application directory. Put only shared
-contracts, configuration, tooling, and reusable packages at the repository
-root. This keeps domain interfaces decoupled from the dashboard implementation
-as the platform grows.
+Keep domain-specific UI inside its application directory. Put only shared contracts, configuration, tooling, and reusable packages at the repository root. This keeps domain interfaces decoupled from the dashboard implementation as the platform grows.
