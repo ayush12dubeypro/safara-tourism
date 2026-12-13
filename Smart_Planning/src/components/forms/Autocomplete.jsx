@@ -87,11 +87,18 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
               setDirty(true);
               setActiveIndex(0);
               setOpen(true);
-              if (nextVal.trim()) {
-                onChange({
-                  code: nextVal.trim().toUpperCase().slice(0, 6),
-                  name: nextVal.trim(),
-                });
+            }}
+            onBlur={() => {
+              if (dirty && query.trim()) {
+                const match = options[0];
+                if (match) {
+                  selectItem(match);
+                } else {
+                  onChange({
+                    code: query.trim().toUpperCase().slice(0, 6),
+                    name: query.trim(),
+                  });
+                }
               }
             }}
             onKeyDown={(event) => {

@@ -187,7 +187,7 @@ const SearchWidget = ({ activeMode }) => {
 
   return (
     <div className="w-full flex flex-col items-center relative">
-      <motion.div className="w-full bg-white rounded-[40px] shadow-lg relative z-10 p-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
+      <motion.div className="w-full bg-white rounded-[40px] shadow-lg relative z-[60] p-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
         <AnimatePresence mode="wait">
           <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col md:flex-row items-center w-full gap-2 p-2">
             {getFields()}
