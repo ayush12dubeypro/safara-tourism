@@ -8,6 +8,15 @@ export type AuthUser = {
   name: string;
   email: string;
   createdAt: string;
+  isGuest?: boolean;
+};
+
+const GUEST_USER: AuthUser = {
+  id: "safara-guest",
+  name: "SAFARA Explorer",
+  email: "",
+  createdAt: new Date(0).toISOString(),
+  isGuest: true,
 };
 
 type AuthContextValue = {
@@ -32,8 +41,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     fetch(`${authApi}/api/auth/session`, { credentials: "include", cache: "no-store" })
       .then(async (response) => {
         if (response.status === 401) {
-          window.location.replace(`${landingUrl}/?auth=login`);
-          return null;
+          return GUEST_USER;
         }
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to verify your session.");
@@ -42,8 +50,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       .then((authenticatedUser) => {
         if (active && authenticatedUser) setUser(authenticatedUser);
       })
-      .catch((requestError) => {
-        if (active) setError(requestError.message || "The authentication service is unavailable.");
+      .catch(() => {
+        if (active) setUser(GUEST_USER);
       });
     return () => { active = false; };
   }, []);
