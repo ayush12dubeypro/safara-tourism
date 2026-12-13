@@ -1,3 +1,9 @@
+try {
+  process.loadEnvFile?.(new URL('../../.env', import.meta.url));
+} catch {
+  /* .env is optional; shell env variables remain active */
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3001),
