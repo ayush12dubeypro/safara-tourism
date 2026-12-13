@@ -200,10 +200,10 @@ const SearchWidget = ({ activeMode }) => {
         </div>
       )}
       <motion.div className="bg-[#ccf2d9] rounded-b-[24px] px-8 py-3.5 flex flex-wrap justify-center gap-6 md:gap-10 text-[11px] font-bold text-green-900 -mt-6 pt-8 w-[96%] z-0" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
-        <span>Provider-safe handoff</span>
-        <span>URL-backed search</span>
+        <span>SAFARA Direct Comparison</span>
+        <span>On-Site UPI &amp; Razorpay</span>
         <span>Demo data labelled</span>
-        <span>No fake live booking</span>
+        <span>Zero external redirects</span>
       </motion.div>
     </div>
   );

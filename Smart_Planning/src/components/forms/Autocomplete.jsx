@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { searchLocations } from '../../data/demo/locations';
 
 const collections = {
@@ -8,31 +8,35 @@ const collections = {
   cities: () => import('../../data/demo/locations').then((m) => m.cities),
 };
 
+const formatDisplay = (val) => (val?.name ? `${val.name}${val.code ? ` (${val.code})` : ''}` : '');
+
 const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) => {
-  const [query, setQuery] = useState(value?.name || '');
+  const [query, setQuery] = useState(() => formatDisplay(value));
+  const [dirty, setDirty] = useState(false);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setQuery(value?.name ? `${value.name}${value.code ? ` (${value.code})` : ''}` : '');
-    }, 0);
-    return () => window.clearTimeout(timer);
+    setQuery(formatDisplay(value));
+    setDirty(false);
   }, [value]);
 
   useEffect(() => {
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
+    const load = async () => {
       const collection = await collections[kind]();
-      if (!cancelled) setItems(searchLocations(collection, query));
-    }, 120);
+      if (!cancelled) {
+        setItems(searchLocations(collection, dirty ? query : ''));
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [kind, query]);
+  }, [kind, query, dirty]);
 
   useEffect(() => {
     const onPointerDown = (event) => {
@@ -47,26 +51,48 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
 
   const selectItem = (item) => {
     onChange(item);
-    setQuery(`${item.name}${item.code ? ` (${item.code})` : ''}`);
+    setQuery(formatDisplay(item));
+    setDirty(false);
     setOpen(false);
   };
 
   return (
     <div ref={rootRef} className="relative flex-1 min-w-[190px]">
       <label htmlFor={id} className="sr-only">{label}</label>
-      <div className="flex items-center bg-[#f5f6f8] rounded-full px-5 py-3 w-full hover:bg-gray-200 transition-colors h-[72px] focus-within:ring-2 focus-within:ring-blue-500">
-        <div className="mr-3 text-gray-500">{icon || <Search className="w-5 h-5" />}</div>
+      <div
+        onClick={() => {
+          inputRef.current?.focus();
+          setOpen(true);
+        }}
+        className="flex items-center bg-[#f5f6f8] rounded-full px-5 py-3 w-full hover:bg-gray-200 transition-colors h-[72px] focus-within:ring-2 focus-within:ring-blue-500 cursor-text"
+      >
+        <div className="mr-3 text-gray-500 shrink-0">{icon || <Search className="w-5 h-5" />}</div>
         <div className="flex flex-col flex-1 min-w-0">
           <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5">{label}</span>
           <input
+            ref={inputRef}
             id={id}
+            type="text"
             value={query}
-            placeholder={placeholder}
+            placeholder={placeholder || `Search ${label.toLowerCase()}...`}
             autoComplete="off"
-            onFocus={() => setOpen(true)}
-            onChange={(event) => {
-              setQuery(event.target.value);
+            onFocus={(event) => {
               setOpen(true);
+              setDirty(false);
+              event.target.select();
+            }}
+            onChange={(event) => {
+              const nextVal = event.target.value;
+              setQuery(nextVal);
+              setDirty(true);
+              setActiveIndex(0);
+              setOpen(true);
+              if (nextVal.trim()) {
+                onChange({
+                  code: nextVal.trim().toUpperCase().slice(0, 6),
+                  name: nextVal.trim(),
+                });
+              }
             }}
             onKeyDown={(event) => {
               if (event.key === 'Escape') setOpen(false);
@@ -85,15 +111,16 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
             }}
             aria-controls={listboxId}
             aria-expanded={open}
-            className="bg-transparent outline-none font-bold text-gray-900 text-sm truncate placeholder:text-gray-400"
+            className="w-full bg-transparent outline-none font-bold text-gray-900 text-sm truncate placeholder:text-gray-400"
           />
         </div>
+        <ChevronDown className="w-4 h-4 text-gray-400 ml-1 shrink-0" />
       </div>
       {open && (
         <div
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 top-[78px] z-50 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden max-h-72 overflow-y-auto"
+          className="absolute left-0 right-0 top-[78px] z-[90] bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden max-h-72 overflow-y-auto"
         >
           {options.length ? options.map((item, index) => (
             <button
@@ -102,11 +129,14 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
               role="option"
               aria-selected={activeIndex === index}
               onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => selectItem(item)}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                selectItem(item);
+              }}
               className={`w-full text-left px-4 py-3 hover:bg-blue-50 ${activeIndex === index ? 'bg-blue-50' : ''}`}
             >
-              <span className="block font-bold text-sm text-gray-900">{item.name}</span>
-              <span className="block text-xs text-gray-500">{[item.code, item.city, item.state].filter(Boolean).join(' · ')}</span>
+              <span className="block font-bold text-sm text-gray-900">{item.name} ({item.code})</span>
+              <span className="block text-xs text-gray-500">{[item.city, item.state].filter(Boolean).join(' · ')}</span>
             </button>
           )) : (
             <div className="px-4 py-4 text-sm text-gray-500">No matching locations</div>

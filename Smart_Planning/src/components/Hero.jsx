@@ -19,30 +19,32 @@ const backgrounds = {
 
 const Hero = ({ activeMode, setActiveMode }) => {
   return (
-    <div className="relative w-full h-[600px] md:h-[700px] flex flex-col items-center justify-center pt-20 overflow-hidden">
-      <AnimatePresence mode="wait">
-        <motion.video
-          key={activeMode}
-          src={backgrounds[activeMode]}
-          autoPlay
-          loop
-          muted
-          playsInline
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.6 }}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      </AnimatePresence>
-      <div className="absolute inset-0 bg-black/40"></div>
+    <div className="relative w-full min-h-[620px] md:min-h-[700px] flex flex-col items-center justify-center pt-24 pb-10">
+      <div className="absolute inset-0 overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.video
+            key={activeMode}
+            src={backgrounds[activeMode]}
+            autoPlay
+            loop
+            muted
+            playsInline
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        </AnimatePresence>
+        <div className="absolute inset-0 bg-black/40"></div>
+      </div>
 
       <div className="relative z-10 text-center text-white mt-10 mb-8 px-4">
         <h1 className="text-5xl md:text-7xl font-bold mb-4 tracking-tight">Your journey,<br/>Just a Tap Away</h1>
         <p className="text-lg md:text-xl text-white/90">Search great deals on train, flights, hotels and more on your fingertips</p>
       </div>
 
-      <div className="relative z-20 w-full max-w-5xl px-4 flex flex-col items-center">
+      <div className="relative z-30 w-full max-w-5xl px-4 flex flex-col items-center">
         <div className="flex bg-white rounded-full p-1.5 mb-6 shadow-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon;
