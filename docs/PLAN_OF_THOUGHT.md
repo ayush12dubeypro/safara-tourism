@@ -39,6 +39,10 @@ flowchart TD
     E --> H["Travel Community (:5177)"]
     H --> H1["/community: Forum, Reviews & Traveler Connect"]
     H --> H2["/shorts: For You, Following & Nearby Video Feeds"]
+
+    E --> I["FastAPI ReAct AI & Voice SOS (:5180)"]
+    I --> I1["60+ Senior Mode: Large Text, Voice Readout & Relaxed Trips"]
+    I --> I2["Women's 1-Tap Safety + Voice 'Help Help' Fast-Path SOS"]
 ```
 
 ---

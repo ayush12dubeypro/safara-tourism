@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BellRing, CloudSun, Droplets, Flag, MapPin, Shield, ShieldCheck, Siren, Thermometer, TrendingUp, UserCircle2, Users } from 'lucide-react';
 import type { EmergencyContact, LocationState, OutboxItem, SafetyTab, WeatherSnapshot } from './types';
 import { locationEngine } from './lib/location';
@@ -14,6 +14,8 @@ import { ReportIncidentPage } from './pages/ReportIncidentPage';
 import { EmergencyContactsPage } from './pages/EmergencyContactsPage';
 import { PublicShareViewer } from './pages/PublicShareViewer';
 import { ContactVerificationPage } from './pages/ContactVerificationPage';
+
+const SafaraAssistantWidget = lazy(() => import('./components/SafaraAssistantWidget'));
 
 const tabs: Array<{ id: SafetyTab; label: string; icon: typeof Siren }> = [
   { id: 'sos', label: 'Emergency SOS', icon: BellRing },
@@ -143,5 +145,8 @@ export default function App() {
       <span className="sos-waves">⌁</span><b>SOS</b>
     </button>
     <div className="sr-live" aria-live="polite">{sos.error || (sos.status !== 'idle' ? `SOS status: ${sos.status.replaceAll('_', ' ')}` : '')}</div>
+    <Suspense fallback={null}>
+      <SafaraAssistantWidget onTriggerSOS={sos.activate} />
+    </Suspense>
   </div>;
 }

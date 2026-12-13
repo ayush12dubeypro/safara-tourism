@@ -26,6 +26,8 @@ flowchart TB
 
         SafetyAPI["Safety_Center/server\nExpress + Socket.IO + Zod\n:5176"]
         SafetyStore[("safety-center.json + uploads/")]
+
+        AIAgent["AI_Agent/main.py\nPython FastAPI + ReAct Loop\n:5180"]
     end
 
     Browser --> Landing
@@ -41,6 +43,11 @@ flowchart TB
     SmartWeb -->|"Search / PNR / Handoff"| SmartAPI
     SafetyWeb <-->|"REST + Socket.IO"| SafetyAPI
     SafetyAPI --> SafetyStore
+
+    SmartWeb -->|"/api/agent/chat"| AIAgent
+    SafetyWeb -->|"/api/agent/chat + Voice SOS"| AIAgent
+    AIAgent --> SmartAPI
+    AIAgent --> SafetyAPI
 ```
 
 ---
@@ -124,5 +131,12 @@ sequenceDiagram
 - Built with Next.js 16 (Turbopack), React 19, Framer Motion, Tailwind CSS v4, and IndexedDB (`idb`).
 - **Routes:** `/` (launcher), `/community` (Forum, Reviews, Connect tabs + search & modals), and `/shorts` (`For You`, `Following`, `Nearby` short-form travel video feeds).
 
-### H. Static Standalone Entries (`Leaderboard/`, `Login/`)
+### H. ReAct AI & Voice SOS Agent (`AI_Agent`, Port `5180`)
+- Built with lightweight **Python FastAPI** + `uvicorn` + `httpx` + Pydantic (automatic Swagger UI at `/docs`).
+- **Endpoints:**
+  - `GET /api/agent/health` — Reports active engine (`gemini`, `ollama`, or `deterministic-react`) and voice SOS fast-path availability.
+  - `POST /api/agent/chat` — Executes a **ReAct (`Thought → Action → Observation`)** loop using SAFARA tools (`get_emergency_helplines`, `search_travel`, `check_pnr`, `senior_plan_guidance`) or immediately triggers `safety_fast_path` when urgent phrases (`help`, `help help`, `emergency`, `sos`, `bachao`) are detected.
+- **Lazy-Loaded Frontend Widget:** Code-split via `React.lazy()` in `Safety_Center` and `Smart_Planning` with a **60+ Senior Mode** toggle, speech readout (`speechSynthesis`), 1-tap `112`/`181` helplines, and continuous Voice SOS keyword spotting.
+
+### I. Static Standalone Entries (`Leaderboard/`, `Login/`)
 - Root `Leaderboard/index.html` and `Login/index.html` legacy standalone pages retained alongside the integrated workspace apps.

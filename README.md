@@ -7,6 +7,7 @@ Each domain keeps its own framework, runtime, and dependencies inside its applic
 > **Explore the thinking & system design:**
 > - [Plan of Thought & Product Roadmap](docs/PLAN_OF_THOUGHT.md) — Problem framing, live feature & trip-planning inventory, architectural trade-offs, and roadmap.
 > - [System Architecture & APIs](docs/ARCHITECTURE.md) — Service topology, authentication sequence, UI modules, and backend API breakdown.
+> - [Free Hosting & Google Play Console Guide](docs/DEPLOYMENT_PLAY_CONSOLE.md) — Free-tier deployment and Android `.aab` packaging.
 
 ---
 
@@ -25,6 +26,11 @@ flowchart TB
     SafetyWeb <-->|"REST + Socket.IO"| SafetyAPI["Safety Center API (Express + Socket.IO :5176)"]
 
     Dash --> Community["Travel Community (Next.js :5177/community)"]
+
+    SmartWeb -->|"/api/agent (ReAct)"| AIAgent["FastAPI ReAct AI Agent (Python :5180)"]
+    SafetyWeb -->|"/api/agent + Voice SOS Fast-Path"| AIAgent
+    AIAgent --> SmartAPI
+    AIAgent --> SafetyAPI
 ```
 
 ---
@@ -41,6 +47,7 @@ flowchart TB
 | **Safety Center Web** | `Safety_Center` | 4 tabs: 3s Hold & Voice SOS (`en`/`hi`/`mr`), Live Leaflet Monitoring, Incident Reporting with offline queue, Verified Contacts & India helplines | `http://localhost:5175` |
 | **Safety Center API** | `Safety_Center/server` | Contacts & verification, SOS dispatch/retries, GPS sessions, revocable share links, check-in escalation, evidence uploads | `http://localhost:5176/api/health` |
 | **Travel Community** | `Travel Community` | `/community` (Forum, Reviews, Traveler Connect) and `/shorts` (`For You`, `Following`, `Nearby` video feeds) | `http://localhost:5177/community` |
+| **ReAct AI Agent** | `AI_Agent` | Lightweight Python **FastAPI** ReAct (`Thought → Action → Observation`) assistant for 60+ seniors & women's 1-tap / voice `"Help Help"` SOS | `http://localhost:5180/api/agent/health` |
 
 ---
 

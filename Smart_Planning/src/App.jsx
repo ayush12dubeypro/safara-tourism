@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import TrainResults from './pages/TrainResults';
@@ -9,6 +10,8 @@ import BookingPage from './pages/BookingPage';
 import MyTrips from './pages/MyTrips';
 import NotFound from './pages/NotFound';
 import TravelPlanning from './pages/TravelPlanning';
+
+const SafaraAssistantWidget = lazy(() => import('./components/SafaraAssistantWidget'));
 
 function App() {
   return (
@@ -33,6 +36,9 @@ function App() {
           <Route path="/help" element={<UtilityPage kind="/help" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <Suspense fallback={null}>
+          <SafaraAssistantWidget />
+        </Suspense>
       </div>
     </Router>
   );

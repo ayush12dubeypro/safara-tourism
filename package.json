@@ -18,6 +18,8 @@
     "dev:dashboard": "npm --prefix Dashboard/SAFARA-Dashboard run dev -- --host 0.0.0.0 --port 5178 --strictPort",
     "dev:smart-planning": "npm --prefix Smart_Planning run dev",
     "dev:travel-community": "npm --prefix \"Travel Community\" run dev -- --hostname 0.0.0.0 --port 5177",
+    "dev:ai-agent": "python -m uvicorn main:app --app-dir AI_Agent --host 0.0.0.0 --port 5180",
+    "test:ai-agent": "python -m unittest AI_Agent/test_agent.py",
     "build": "npm run build:landing && npm run build:dashboard && npm run build:smart-planning && npm run build:safety-center && npm run build:travel-community",
     "build:landing": "npm --prefix SAFARA-Landing-page run build",
     "build:dashboard": "npm --prefix Dashboard/SAFARA-Dashboard run build",

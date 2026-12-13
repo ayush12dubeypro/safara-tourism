@@ -4,6 +4,8 @@ import { containsVoiceSOSKeyword, normalizeSpeech, voiceLanguage } from './voice
 describe('Voice SOS keyword detection', () => {
   it('detects the exact English activation phrase despite casing and punctuation', () => {
     expect(containsVoiceSOSKeyword('Please, HELP SAFARA!', 'en-IN')).toBe(true);
+    expect(containsVoiceSOSKeyword('help help', 'en-IN')).toBe(true);
+    expect(containsVoiceSOSKeyword('emergency', 'en-IN')).toBe(true);
     expect(containsVoiceSOSKeyword('help someone', 'en-IN')).toBe(false);
   });
   it('supports Hindi and Marathi activation phrases', () => {

@@ -8,6 +8,8 @@ const dashboardDir = path.join(rootDir, 'Dashboard', 'SAFARA-Dashboard');
 const smartPlanningDir = path.join(rootDir, 'Smart_Planning');
 const safetyCenterDir = path.join(rootDir, 'Safety_Center');
 const travelCommunityDir = path.join(rootDir, 'Travel Community');
+const aiAgentDir = path.join(rootDir, 'AI_Agent');
+const pythonBin = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3');
 const npmCli = process.env.npm_execpath;
 
 if (!npmCli) {
@@ -29,6 +31,7 @@ const sharedEnvironment = {
   NEXT_PUBLIC_TRAVEL_COMMUNITY_URL:
     process.env.NEXT_PUBLIC_TRAVEL_COMMUNITY_URL ||
     'http://localhost:5177',
+  AI_AGENT_URL: process.env.AI_AGENT_URL || 'http://127.0.0.1:5180',
 };
 
 const landingEnvironment = {
@@ -110,6 +113,17 @@ const services = [
     cwd: travelCommunityDir,
     env: sharedEnvironment,
   },
+  {
+    name: 'ai-agent',
+    command: pythonBin,
+    args: ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', process.env.AI_AGENT_PORT || '5180'],
+    cwd: aiAgentDir,
+    env: {
+      ...sharedEnvironment,
+      SMART_PLANNING_API_URL: 'http://127.0.0.1:3001',
+      SAFETY_CENTER_API_URL: 'http://127.0.0.1:5176',
+    },
+  },
 ];
 
 const children = services.map((service) => {
@@ -134,7 +148,8 @@ console.log('Smart Planning: http://localhost:5174');
 console.log('Planning API:   http://localhost:3001/api/health');
 console.log('Safety Center:  http://localhost:5175');
 console.log('Safety API:     http://localhost:5176/api/health');
-console.log('Community:      http://localhost:5177/community\n');
+console.log('Community:      http://localhost:5177/community');
+console.log('AI Agent API:   http://localhost:5180/api/agent/health\n');
 
 let shuttingDown = false;
 
