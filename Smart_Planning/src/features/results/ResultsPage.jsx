@@ -35,6 +35,7 @@ const ResultsPage = ({ type }) => {
   const [providerMeta, setProviderMeta] = useState({ mode: 'demo', live: false, message: '' });
   const [checkoutError, setCheckoutError] = useState('');
   const [comparisons, setComparisons] = useState([]);
+  const compareMode = new URLSearchParams(location.search).get('compare') === '1';
   const Icon = iconByType[type];
 
   useEffect(() => {
@@ -217,85 +218,94 @@ const ResultsPage = ({ type }) => {
             </div>
           </div>
         </section>
-        {comparisons.length > 0 && (
-          <section aria-label="Partner price comparison" className="bg-white rounded-[28px] p-5 shadow-sm border border-gray-100 mb-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-gray-900">Partner Price Comparison ({labels[type]})</h2>
-                <p className="text-xs text-gray-500">Compare market rates with partner logos and pay directly on SAFARA without leaving the site.</p>
-              </div>
-              <Link to="/booking/review" className="text-xs font-bold text-blue-600 hover:underline">Full comparison view</Link>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {comparisons.map((partner) => (
-                <div
-                  key={partner.id}
-                  className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${
-                    partner.isCheapest ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200 bg-gray-50/50'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 font-bold text-sm text-gray-900">
-                        <PartnerLogo partner={partner} size={24} />
-                        <span className="truncate">{partner.name}</span>
-                      </span>
-                      {partner.isCheapest && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
-                          <Sparkles size={10} /> Cheapest
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xl font-black text-gray-900">₹{partner.estimatedInr.toLocaleString('en-IN')}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSelect({
-                        type,
-                        id: partner.id,
-                        price: partner.estimatedInr,
-                        title: `${labels[type]} — ${partner.name} Rate Match`,
-                        summary: routeSummary,
-                        dateLabel: `Benchmark rate ₹${partner.estimatedInr.toLocaleString('en-IN')}`,
-                      })
-                    }
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
-                  >
-                    <CreditCard size={13} />
-                    <span>Pay on SAFARA</span>
-                  </button>
+        {(() => {
+          const comparisonPanel = comparisons.length > 0 && (
+            <section aria-label="Partner price comparison" className="bg-white rounded-[28px] p-5 shadow-sm border border-gray-100 mb-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-gray-900">Partner Price Comparison ({labels[type]})</h2>
+                  <p className="text-xs text-gray-500">Compare market rates with partner logos and pay directly on SAFARA without leaving the site.</p>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
-        <div className="flex flex-col lg:flex-row gap-6">
-          <aside className="lg:w-[280px] shrink-0">
-            <div className="bg-white rounded-[24px] p-5 shadow-sm sticky top-4">
-              <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><Filter size={18} /> Filter results</h2>
-              <label className="flex items-center gap-2 text-sm font-semibold mb-4"><input type="checkbox" checked={availabilityOnly} onChange={(event) => setAvailabilityOnly(event.target.checked)} />Available options</label>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Class / cabin</label>
-              <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold mb-4">
-                <option value="all">All</option>
-                {['SL', '3A', '2A', '1A', 'CC', 'EC', 'Economy', 'Business'].map((item) => <option key={item}>{item}</option>)}
-              </select>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Sort</label>
-              <select value={sort} onChange={(event) => setSort(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold">
-                <option value="recommended">Recommended</option>
-                <option value="departure">Departure</option>
-                <option value="duration">Duration</option>
-                <option value="fare">Fare</option>
-              </select>
-            </div>
-          </aside>
-          <section className="flex-1 space-y-4">
-            {status === 'loading' && <div className="bg-white rounded-[24px] p-8 text-gray-600 font-semibold flex items-center gap-2"><SlidersHorizontal size={18} /> Searching {labels[type].toLowerCase()}...</div>}
-            {status === 'error' && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">We couldn't load {labels[type].toLowerCase()} right now.</h2><p className="text-gray-500 mt-2">{error}</p><button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#0055FF] text-white px-5 py-3 font-semibold">Try again</button></div>}
-            {status === 'success' && visibleItems.length === 0 && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">No results match these filters.</h2><p className="text-gray-500 mt-2">Your search is preserved. Try changing the date or filters.</p></div>}
-            {status === 'success' && visibleItems.map(renderCard)}
-          </section>
-        </div>
+                <Link to="/booking/review" className="text-xs font-bold text-blue-600 hover:underline">Full comparison view</Link>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {comparisons.map((partner) => (
+                  <div
+                    key={partner.id}
+                    className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${
+                      partner.isCheapest ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200 bg-gray-50/50'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 font-bold text-sm text-gray-900">
+                          <PartnerLogo partner={partner} size={24} />
+                          <span className="truncate">{partner.name}</span>
+                        </span>
+                        {partner.isCheapest && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                            <Sparkles size={10} /> Cheapest
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xl font-black text-gray-900">₹{partner.estimatedInr.toLocaleString('en-IN')}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelect({
+                          type,
+                          id: partner.id,
+                          price: partner.estimatedInr,
+                          title: `${labels[type]} — ${partner.name} Rate Match`,
+                          summary: routeSummary,
+                          dateLabel: `Benchmark rate ₹${partner.estimatedInr.toLocaleString('en-IN')}`,
+                        })
+                      }
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                    >
+                      <CreditCard size={13} />
+                      <span>Pay on SAFARA</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+
+          return (
+            <>
+              {compareMode && comparisonPanel}
+              <div className="flex flex-col lg:flex-row gap-6">
+                <aside className="lg:w-[280px] shrink-0">
+                  <div className="bg-white rounded-[24px] p-5 shadow-sm sticky top-4">
+                    <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><Filter size={18} /> Filter results</h2>
+                    <label className="flex items-center gap-2 text-sm font-semibold mb-4"><input type="checkbox" checked={availabilityOnly} onChange={(event) => setAvailabilityOnly(event.target.checked)} />Available options</label>
+                    <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Class / cabin</label>
+                    <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold mb-4">
+                      <option value="all">All</option>
+                      {['SL', '3A', '2A', '1A', 'CC', 'EC', 'Economy', 'Business'].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                    <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Sort</label>
+                    <select value={sort} onChange={(event) => setSort(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold">
+                      <option value="recommended">Recommended</option>
+                      <option value="departure">Departure</option>
+                      <option value="duration">Duration</option>
+                      <option value="fare">Fare</option>
+                    </select>
+                  </div>
+                </aside>
+                <section className="flex-1 space-y-4">
+                  {status === 'loading' && <div className="bg-white rounded-[24px] p-8 text-gray-600 font-semibold flex items-center gap-2"><SlidersHorizontal size={18} /> Searching {labels[type].toLowerCase()}...</div>}
+                  {status === 'error' && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">We couldn't load {labels[type].toLowerCase()} right now.</h2><p className="text-gray-500 mt-2">{error}</p><button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#0055FF] text-white px-5 py-3 font-semibold">Try again</button></div>}
+                  {status === 'success' && visibleItems.length === 0 && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">No results match these filters.</h2><p className="text-gray-500 mt-2">Your search is preserved. Try changing the date or filters.</p></div>}
+                  {status === 'success' && visibleItems.map(renderCard)}
+                  {!compareMode && comparisonPanel}
+                </section>
+              </div>
+            </>
+          );
+        })()}
       </main>
       <HandoffModal selection={handoffSelection} onClose={() => setHandoffSelection(null)} />
     </div>

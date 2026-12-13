@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Calendar, ArrowRightLeft, User, MapPin, Navigation, Train } from 'lucide-react';
+import { Search, Calendar, ArrowRightLeft, ArrowLeftRight, User, MapPin, Navigation, Train } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Autocomplete from './forms/Autocomplete';
 import { airports, cities, findNearestLocation, stations } from '../data/demo/locations';
@@ -107,13 +107,14 @@ const SearchWidget = ({ activeMode }) => {
     };
   }, [activeMode, values]);
 
-  const handleSearch = () => {
+  const handleSearch = (compareFirst = false) => {
     const validation = validateSearch(serviceType, queryValues);
     if (Object.keys(validation).length) {
       setErrors(validation);
       return;
     }
-    navigate(buildResultUrl(activeMode, queryValues));
+    const nextQuery = compareFirst ? { ...queryValues, compare: '1' } : queryValues;
+    navigate(buildResultUrl(activeMode, nextQuery));
   };
 
   const swapButton = (
@@ -128,10 +129,16 @@ const SearchWidget = ({ activeMode }) => {
   );
 
   const searchButton = (
-    <button onClick={handleSearch} className="bg-[#0055FF] hover:bg-blue-700 text-white rounded-full px-8 h-[72px] font-semibold flex items-center justify-center gap-2 transition-colors ml-0 md:ml-2 shadow-md shrink-0 w-full md:w-auto focus:outline-none focus:ring-2 focus:ring-blue-500">
-      <Search className="w-5 h-5" />
-      <span className="text-base">Search</span>
-    </button>
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 ml-0 md:ml-2 shrink-0 w-full md:w-auto">
+      <button type="button" onClick={() => handleSearch(false)} className="bg-[#0055FF] hover:bg-blue-700 text-white rounded-full px-7 h-[72px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <Search className="w-5 h-5" />
+        <span className="text-base">Search</span>
+      </button>
+      <button type="button" onClick={() => handleSearch(true)} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full px-5 h-[72px] font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-slate-500" title="Compare partner prices with mini logos and pay on SAFARA">
+        <ArrowLeftRight className="w-4 h-4" />
+        <span className="text-sm">Compare</span>
+      </button>
+    </div>
   );
 
   const dateInput = (id, label, value, onChange, min = today) => (

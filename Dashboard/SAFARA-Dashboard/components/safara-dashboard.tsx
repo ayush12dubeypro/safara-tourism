@@ -26,7 +26,7 @@ const navItems: Array<{ label: string; icon: LucideIcon; href: string }> = [
   { label: "Smart Planning", icon: Route, href: appLinks.smartPlanningHome },
   { label: "Safety Center", icon: ShieldCheck, href: appLinks.safetyCenter },
   { label: "Travel Community", icon: Users, href: appLinks.travelCommunity },
-  { label: "Bookings", icon: BriefcaseBusiness, href: `${appLinks.smartPlanningHome}/booking/review` },
+  { label: "Bookings", icon: BriefcaseBusiness, href: appLinks.smartPlanningHome },
   { label: "Documents", icon: FileText, href: "/dashboard?view=documents" },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard" },
 ];
