@@ -1,0 +1,77 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ShieldCheck } from "lucide-react";
+
+export type AuthUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+};
+
+type AuthContextValue = {
+  user: AuthUser;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+const authApi = (process.env.NEXT_PUBLIC_AUTH_API_URL?.trim() || "http://localhost:5179").replace(/\/+$/, "");
+const landingUrl = (process.env.NEXT_PUBLIC_LANDING_URL?.trim() || "http://localhost:5173").replace(/\/+$/, "");
+
+export function getInitials(name: string) {
+  return name.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "SA";
+}
+
+export function AuthGate({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${authApi}/api/auth/session`, { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        if (response.status === 401) {
+          window.location.replace(`${landingUrl}/?auth=login`);
+          return null;
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to verify your session.");
+        return result.user as AuthUser;
+      })
+      .then((authenticatedUser) => {
+        if (active && authenticatedUser) setUser(authenticatedUser);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || "The authentication service is unavailable.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  const value = useMemo<AuthContextValue | null>(() => user ? {
+    user,
+    signOut: async () => {
+      try {
+        await fetch(`${authApi}/api/auth/logout`, { method: "POST", credentials: "include" });
+      } finally {
+        window.location.assign(landingUrl);
+      }
+    },
+  } : null, [user]);
+
+  if (error) {
+    return <main className="auth-gate"><ShieldCheck /><h1>Unable to verify your SAFARA session</h1><p>{error}</p><button onClick={() => window.location.reload()}>Try again</button><a href={landingUrl}>Return to landing page</a></main>;
+  }
+
+  if (!value) {
+    return <main className="auth-gate" aria-live="polite"><ShieldCheck /><h1>Checking your SAFARA session…</h1><p>Only signed-in travellers can access the dashboard.</p></main>;
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used inside AuthGate.");
+  return context;
+}

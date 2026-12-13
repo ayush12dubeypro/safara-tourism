@@ -1,0 +1,15 @@
+export function toISODate(date) {
+  const value = date instanceof Date ? date : new Date(date);
+  const offset = value.getTimezoneOffset() * 60000;
+  return new Date(value.getTime() - offset).toISOString().slice(0, 10);
+}
+
+export function todayISO() {
+  return toISODate(new Date());
+}
+
+export function addDaysISO(date, days) {
+  const value = new Date(`${date}T00:00:00`);
+  value.setDate(value.getDate() + days);
+  return toISODate(value);
+}

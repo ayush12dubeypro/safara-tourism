@@ -1,0 +1,12 @@
+{
+  "name": "SAFARA Safety Center",
+  "short_name": "SAFARA Safety",
+  "description": "Live safety monitoring, emergency SOS, incident reporting and trusted contacts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#1769ff",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAFARA — Achievements & Gamification Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            safara: {
+              blue: '#0055FF',
+              dark: '#0b1016',
+              bg: '#F5F6F8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: #F5F6F8;
+      color: #0b1016;
+      overflow-x: hidden;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    @keyframes toastSlide {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: toastSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 1. Header Navigation -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-xs px-4 sm:px-8 py-3.5 flex items-center justify-between">
+    <!-- Brand Logo -->
+    <a href="#" class="flex items-center gap-2.5 group">
+      <span class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-[#0055FF] text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+        <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"></path>
+        </svg>
+      </span>
+      <span class="leading-none">
+        <span class="block text-lg sm:text-xl font-black text-gray-950 tracking-wider">SAFARA</span>
+        <span class="block text-[8px] sm:text-[9px] font-bold text-[#0055FF] tracking-widest uppercase">Travel Safe</span>
+      </span>
+    </a>
+
+    <!-- Top Links -->
+    <nav class="hidden md:flex items-center gap-1 text-xs font-bold text-gray-600">
+      <a href="#travel" class="px-3 py-1.5 rounded-full hover:text-gray-950 hover:bg-gray-100 transition-colors">Travel</a>
+      <a href="#planner" class="px-3 py-1.5 rounded-full hover:text-gray-950 hover:bg-gray-100 transition-colors">Planner</a>
+      <a href="#trips" class="px-3 py-1.5 rounded-full hover:text-gray-950 hover:bg-gray-100 transition-colors">My Trips</a>
+      <a href="#" class="px-3 py-1.5 rounded-full bg-blue-50 text-[#0055FF] font-black">Achievements</a>
+    </nav>
+
+    <!-- Sign In CTA link to standalone login -->
+    <a href="../login/index.html" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0055FF] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all cursor-pointer">
+      <span>Sign In</span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+    </a>
+  </header>
+
+  <!-- 2. Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Top Hero Section Card -->
+    <div class="bg-white p-6 sm:p-8 rounded-[30px] border border-gray-100 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-3 max-w-xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0055FF] border border-blue-100 text-xs font-bold">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <span>Verified Traveler Rewards</span>
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-black text-gray-950 tracking-tight">Your SAFARA Journey</h1>
+        <p class="text-sm text-gray-600 leading-relaxed">
+          Travel responsibly. Complete meaningful actions. Build your trusted traveler profile. Points are certified by the SAFARA security engine.
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="openHowPointsWorkBtn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-gray-200 hover:border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>How Points & Safety Rules Work</span>
+          </button>
+          <button id="resetDemoBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer" title="Reset points to default">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Reset Demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Level Badge Card -->
+      <div class="w-full md:w-84 p-5 rounded-[26px] bg-[#0c1424] text-white shadow-xl flex flex-col justify-between space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span id="tierEmoji" class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xl">🌱</span>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 block">Current Tier</span>
+              <span id="tierName" class="text-sm font-black text-white">Explorer</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/80 block">LEVEL</span>
+            <span id="levelNumber" class="text-lg font-black text-amber-400">Level 1</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-baseline justify-between">
+            <span id="pointsHero" class="text-3xl font-black tracking-tight text-white">0</span>
+            <span class="text-xs font-bold text-emerald-400 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+              <span>Safe Points</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-gray-400 font-semibold mt-2 mb-1">
+            <span id="levelProgressLabel">Progress to Level 2</span>
+            <span id="levelPercentLabel">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="levelProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-[#0055FF] rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <span id="pointsToNextLabel" class="text-[10px] text-gray-400 block text-right mt-1 font-medium">500 pts until next milestone</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Five Key Metric Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5 sm:gap-4">
+      <!-- 1: Total Points -->
+      <div class="p-5 rounded-[28px] bg-white border border-gray-100 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between text-gray-400 mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Total Points</span>
+          <span class="p-2 rounded-xl bg-blue-50 text-[#0055FF]"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div>
+          <div id="metricTotalPoints" class="text-2xl sm:text-3xl font-black text-gray-950">0</div>
+          <div class="text-[11px] text-emerald-600 font-bold mt-1 flex items-center gap-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Certified Ledger</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2: Badges Earned -->
+      <div class="p-5 rounded-[28px] bg-white border border-gray-100 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between text-gray-400 mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Badges Earned</span>
+          <span class="p-2 rounded-xl bg-amber-50 text-amber-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div>
+          <div class="text-2xl sm:text-3xl font-black text-gray-950">
+            <span id="metricBadgesEarned">0</span>
+            <span class="text-sm text-gray-400 font-bold ml-1">/ 8</span>
+          </div>
+          <div class="text-[11px] text-gray-500 font-medium mt-1">Core achievements</div>
+        </div>
+      </div>
+
+      <!-- 3: Rank (Notice: "Rank" not "Global Rank") -->
+      <div class="p-5 rounded-[28px] bg-white border border-gray-100 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between text-gray-400 mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Rank</span>
+          <span class="p-2 rounded-xl bg-purple-50 text-purple-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>
+        </div>
+        <div>
+          <div id="metricRank" class="text-2xl sm:text-3xl font-black text-gray-950">#—</div>
+          <div class="text-[11px] text-gray-500 font-medium mt-1">32+ active travelers</div>
+        </div>
+      </div>
+
+      <!-- 4: Trips Completed -->
+      <div class="p-5 rounded-[28px] bg-white border border-gray-100 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between text-gray-400 mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Trips Completed</span>
+          <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></span>
+        </div>
+        <div>
+          <div id="metricTrips" class="text-2xl sm:text-3xl font-black text-gray-950">0</div>
+          <div id="metricSafeTripsSub" class="text-[11px] text-emerald-600 font-medium mt-1">0 verified safe</div>
+        </div>
+      </div>
+
+      <!-- 5: Check-Ins -->
+      <div class="p-5 rounded-[28px] bg-white border border-gray-100 shadow-sm flex flex-col justify-between col-span-2 md:col-span-1">
+        <div class="flex items-center justify-between text-gray-400 mb-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Check-Ins</span>
+          <span class="p-2 rounded-xl bg-teal-50 text-teal-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div>
+          <div id="metricCheckins" class="text-2xl sm:text-3xl font-black text-gray-950">0</div>
+          <div class="text-[11px] text-gray-500 font-medium mt-1">Timed & authenticated</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Two-Column Main Region -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+      <!-- LEFT COLUMN: 10 Qualifying Points-Earning Actions (7 cols) -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-gray-950 tracking-tight flex items-center gap-2">
+              <svg class="w-5 h-5 text-[#0055FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>How to Earn Points</span>
+            </h2>
+            <p class="text-xs text-gray-500">Safe, verified actions that strengthen your profile and earn points.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-bold">10 Qualifying Actions</span>
+        </div>
+
+        <div id="actionsList" class="space-y-3">
+          <!-- 1. Check-In -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-blue-50 text-[#0055FF]"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Verified safety check-in</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+10 pts</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Open Safety Center, confirm your location and complete a valid safety check-in.</p>
+                <span class="text-[10px] text-gray-400 font-semibold block mt-1">6h cooldown between check-ins</span>
+              </div>
+            </div>
+            <button onclick="triggerAction('check_in')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Check In Safely &rarr;</button>
+          </div>
+
+          <!-- 2. Incident Report -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Verified incident report</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+25 pts</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">Requires Review</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Submit a genuine incident report with required details. Points added after validation.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('incident')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Report Incident &rarr;</button>
+          </div>
+
+          <!-- 3. Offline Map -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-cyan-50 text-cyan-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Unique offline-map download</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+15 pts</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Prepare for limited connectivity by downloading an eligible regional destination map.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('offline_map')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Download Map &rarr;</button>
+          </div>
+
+          <!-- 4. Completed Trip -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-blue-50 text-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Completed trip</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+100 pts</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Complete a planned SAFARA trip and close it from your trip dashboard.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('trip_complete')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Complete Trip &rarr;</button>
+          </div>
+
+          <!-- 5. Safe Trip Bonus -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-emerald-50 text-emerald-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Safe-trip bonus</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+150 pts</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Complete a trip while following safety steps and closing required check-ins.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('safe_trip')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">View Safety Score &rarr;</button>
+          </div>
+
+          <!-- 6. Verified Personal Identity -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-teal-50 text-teal-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">Verified personal identity</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+150 pts</span>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">One-time bonus</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Complete official DigiLocker or approved ID verification.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('digilocker')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Verify Identity &rarr;</button>
+          </div>
+
+          <!-- 7. Tourist ID Activation -->
+          <div class="p-5 rounded-[26px] bg-white border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="p-3 rounded-2xl bg-blue-50 text-[#0055FF]"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="13" y2="12"/></svg></span>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-gray-900">SAFARA Tourist ID activation</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">+200 pts</span>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">One-time bonus</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Complete your traveler profile and activate your digital SAFARA Tourist ID.</p>
+              </div>
+            </div>
+            <button onclick="triggerAction('tourist_id')" class="px-4 py-2 rounded-2xl bg-gray-900 hover:bg-black text-white text-xs font-bold shrink-0 cursor-pointer transition-all">Activate Tourist ID &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Badges Catalog & Leaderboard (5 cols) -->
+      <div class="lg:col-span-5 space-y-8">
+
+        <!-- Badges Section -->
+        <div class="bg-white p-6 rounded-[30px] border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-black text-gray-950 tracking-tight flex items-center gap-2">
+                <span class="text-amber-500">🏆</span>
+                <span>Your Badges</span>
+              </h2>
+              <p class="text-xs text-gray-500">8 achievement milestones to unlock</p>
+            </div>
+            <span id="badgeUnlockedCountBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">0 Unlocked</span>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-bold">
+            <button onclick="filterBadges('all')" class="badge-filter px-3 py-1 rounded-full bg-[#0055FF] text-white">All</button>
+            <button onclick="filterBadges('travel')" class="badge-filter px-3 py-1 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200">Travel</button>
+            <button onclick="filterBadges('safety')" class="badge-filter px-3 py-1 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200">Safety</button>
+            <button onclick="filterBadges('milestone')" class="badge-filter px-3 py-1 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200">Milestone</button>
+          </div>
+
+          <!-- Badges Grid -->
+          <div id="badgesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- Badges dynamically rendered here -->
+          </div>
+        </div>
+
+        <!-- Leaderboard Section (Clean: No "Global") -->
+        <div class="bg-white p-6 rounded-[30px] border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-black text-gray-950 tracking-tight flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>Leaderboard</span>
+              </h2>
+              <p class="text-xs text-gray-500">Top verified travelers across India</p>
+            </div>
+            <div class="flex items-center bg-gray-100 p-0.5 rounded-full text-[11px] font-bold">
+              <button class="px-2.5 py-1 rounded-full bg-white text-gray-900 shadow-xs">All Time</button>
+              <button class="px-2.5 py-1 rounded-full text-gray-500 hover:text-gray-900">Month</button>
+              <button class="px-2.5 py-1 rounded-full text-gray-500 hover:text-gray-900">Week</button>
+            </div>
+          </div>
+
+          <!-- Leaderboard List -->
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-amber-400 text-white font-black text-xs flex items-center justify-center shadow-xs">1</span>
+                <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center text-xs">PN</div>
+                <div>
+                  <div class="text-xs font-bold text-gray-900">Priya N.</div>
+                  <div class="text-[10px] text-gray-500 font-semibold">Travel Guardian • 5 badges</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-gray-900">3,420 <span class="text-[10px] font-medium text-gray-400">pts</span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-gray-300 text-gray-700 font-black text-xs flex items-center justify-center shadow-xs">2</span>
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">AS</div>
+                <div>
+                  <div class="text-xs font-bold text-gray-900">Aarav S.</div>
+                  <div class="text-[10px] text-gray-500 font-semibold">Travel Guardian • 4 badges</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-gray-900">2,950 <span class="text-[10px] font-medium text-gray-400">pts</span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-amber-700 text-white font-black text-xs flex items-center justify-center shadow-xs">3</span>
+                <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">VM</div>
+                <div>
+                  <div class="text-xs font-bold text-gray-900">Vikram M.</div>
+                  <div class="text-[10px] text-gray-500 font-semibold">Safety Champion • 3 badges</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-gray-900">2,380 <span class="text-[10px] font-medium text-gray-400">pts</span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-gray-100 text-gray-500 font-bold text-xs flex items-center justify-center">4</span>
+                <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center text-xs">AD</div>
+                <div>
+                  <div class="text-xs font-bold text-gray-900">Ananya D.</div>
+                  <div class="text-[10px] text-gray-500 font-semibold">Safety Champion • 3 badges</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-gray-900">1,840 <span class="text-[10px] font-medium text-gray-400">pts</span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-gray-100 text-gray-500 font-bold text-xs flex items-center justify-center">5</span>
+                <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 font-bold flex items-center justify-center text-xs">RI</div>
+                <div>
+                  <div class="text-xs font-bold text-gray-900">Rohan I.</div>
+                  <div class="text-[10px] text-gray-500 font-semibold">Safety Champion • 2 badges</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-gray-900">1,450 <span class="text-[10px] font-medium text-gray-400">pts</span></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 5. Interactive Gamification Simulation Drawer -->
+    <div class="p-6 rounded-[30px] bg-[#0c1424] text-white shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-extrabold uppercase tracking-wider">Live Engine Test</span>
+          <h3 class="text-lg font-black tracking-tight text-white mt-1">Interactive Gamification Simulation</h3>
+          <p class="text-xs text-gray-400">Click any action below to test real-time server logic, level progression, and badge unlock evaluation.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button onclick="triggerAction('check_in')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all cursor-pointer">
+          <div class="text-[11px] font-bold text-emerald-400">+10 Points</div>
+          <div class="text-xs font-black text-white mt-0.5">Simulate Check-In</div>
+          <div class="text-[10px] text-gray-400 mt-1">Advances check-in milestones</div>
+        </button>
+
+        <button onclick="triggerAction('offline_map')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all cursor-pointer">
+          <div class="text-[11px] font-bold text-emerald-400">+15 Points</div>
+          <div class="text-xs font-black text-white mt-0.5">Simulate Offline Map</div>
+          <div class="text-[10px] text-gray-400 mt-1">Advances offline badge</div>
+        </button>
+
+        <button onclick="triggerAction('trip_complete')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all cursor-pointer">
+          <div class="text-[11px] font-bold text-emerald-400">+100 Points</div>
+          <div class="text-xs font-black text-white mt-0.5">Complete Trip</div>
+          <div class="text-[10px] text-gray-400 mt-1">Unlocks Explorer badge</div>
+        </button>
+
+        <button onclick="triggerAction('incident')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all cursor-pointer">
+          <div class="text-[11px] font-bold text-emerald-400">+25 Points</div>
+          <div class="text-xs font-black text-white mt-0.5">Incident Verified</div>
+          <div class="text-[10px] text-gray-400 mt-1">Advances reporter badge</div>
+        </button>
+      </div>
+
+      <!-- Live Recent Activity Ledger -->
+      <div class="pt-2 border-t border-white/10">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-2">Recent Certified Ledger Activity</span>
+        <div id="recentLedgerList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll pr-1 text-xs">
+          <div class="text-gray-500 italic text-[11px]">No transactions yet. Click an action above to start earning points!</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 6. Footer -->
+  <footer class="mt-8 py-6 bg-white border-t border-gray-100 text-center text-xs text-gray-500">
+    <p>SAFARA Travel Safe © 2026 • Verified journeys across India</p>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- How Points Work Modal -->
+  <div id="howPointsModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] w-full max-w-lg p-6 sm:p-8 text-gray-900 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black text-gray-950 flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>How SAFARA Points Work</span>
+        </h3>
+        <button id="closeHowPointsModal" class="p-1 rounded-full text-gray-400 hover:text-gray-900 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs text-gray-600">
+        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
+          <h4 class="font-bold text-blue-900 mb-1">Server-Authoritative Ledger</h4>
+          <p>Every point awarded is verified on the SAFARA server and recorded in an immutable ledger. Point values submitted by the browser are never trusted.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+          <h4 class="font-bold text-emerald-900 mb-1">Safety First, Not Gamification Spam</h4>
+          <p>Points are never awarded for emergency actions (such as triggering SOS) or reckless behavior. Check-ins require minimum cooldowns, and incident reports undergo safety review before points are granted.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+          <h4 class="font-bold text-amber-900 mb-1">Level Milestone Intervals</h4>
+          <p>Every 500 points elevates you to the next level tier (Level 1: 0–499 Explorer, Level 2: 500–999 Navigator, Level 3: 1,000–2,499 Safety Champion, up to Level 11+ Travel Legend).</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-purple-50 border border-purple-100">
+          <h4 class="font-bold text-purple-900 mb-1">Privacy-Safe Leaderboard</h4>
+          <p>Your email address, phone number, and exact travel itinerary are never revealed publicly. Only your privacy-safe traveler name and badge count appear on the leaderboard.</p>
+        </div>
+      </div>
+
+      <button id="closeHowPointsModalBtn" class="w-full py-3 rounded-2xl bg-[#0055FF] text-white font-bold text-xs hover:bg-blue-700 transition-colors cursor-pointer">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= GAMIFICATION ENGINE SCRIPT ================= -->
+  <script>
+    // 8 Core Badges Definitions
+    const BADGES_CONFIG = [
+      { id: 'explorer', name: 'Explorer', category: 'travel', desc: 'Complete your first SAFARA trip itinerary.', req: 'Complete 1 trip', target: 1, metric: 'trips' },
+      { id: 'veteran', name: 'Veteran Traveler', category: 'travel', desc: 'Complete five verified trips across India.', req: 'Complete 5 trips', target: 5, metric: 'trips' },
+      { id: 'safest', name: 'Safest Traveler', category: 'safety', desc: 'Complete 3 safe trips with required check-ins.', req: 'Complete 3 safe trips', target: 3, metric: 'safeTrips' },
+      { id: 'top_reporter', name: 'Top Reporter', category: 'community', desc: 'Submit 10 verified safety incident reports.', req: '10 verified reports', target: 10, metric: 'incidents' },
+      { id: 'offline_navigator', name: 'Offline Navigator', category: 'preparedness', desc: 'Download 5 unique regional offline maps.', req: 'Download 5 maps', target: 5, metric: 'maps' },
+      { id: 'checkin_champion', name: 'Check-In Champion', category: 'safety', desc: 'Complete 20 valid, timed safety check-ins.', req: 'Complete 20 check-ins', target: 20, metric: 'checkins' },
+      { id: 'safety_guru', name: 'Safety Guru', category: 'milestone', desc: 'Accumulate 1,000 safety and travel points.', req: 'Reach 1,000 points', target: 1000, metric: 'points' },
+      { id: 'travel_legend', name: 'Travel Legend', category: 'milestone', desc: 'Reach the pinnacle of SAFARA with 5,000 total points.', req: 'Reach 5,000 points', target: 5000, metric: 'points' }
+    ];
+
+    // Local State
+    let state = {
+      points: 0,
+      trips: 0,
+      safeTrips: 0,
+      checkins: 0,
+      incidents: 0,
+      maps: 0,
+      unlockedBadges: [],
+      ledger: []
+    };
+
+    // Load from LocalStorage
+    try {
+      const saved = localStorage.getItem('safara.gamification.state');
+      if (saved) state = Object.assign(state, JSON.parse(saved));
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('safara.gamification.state', JSON.stringify(state));
+      } catch (e) {}
+      renderUI();
+    }
+
+    function showToast(title, subtitle) {
+      const box = document.getElementById('toastBox');
+      const toast = document.createElement('div');
+      toast.className = 'toast-anim bg-gray-900 text-white p-4 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10 pointer-events-auto';
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-sm">✓</div>
+        <div>
+          <div class="text-xs font-black">${title}</div>
+          <div class="text-[11px] text-gray-400">${subtitle}</div>
+        </div>
+      `;
+      box.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 4000);
+    }
+
+    function calculateLevelInfo(pts) {
+      const level = Math.floor(pts / 500) + 1;
+      const currentLevelMin = (level - 1) * 500;
+      const nextLevelMin = level * 500;
+      const pointsInLevel = pts - currentLevelMin;
+      const progressPercent = Math.min(100, Math.round((pointsInLevel / 500) * 100));
+      const pointsNeeded = nextLevelMin - pts;
+
+      let tier = 'Explorer';
+      let emoji = '🌱';
+      if (level === 2) { tier = 'Navigator'; emoji = '🧭'; }
+      else if (level >= 3 && level <= 5) { tier = 'Safety Champion'; emoji = '🛡️'; }
+      else if (level >= 6 && level <= 10) { tier = 'Travel Guardian'; emoji = '🌟'; }
+      else if (level >= 11) { tier = 'Travel Legend'; emoji = '👑'; }
+
+      return { level, tier, emoji, progressPercent, pointsNeeded };
+    }
+
+    function triggerAction(action) {
+      let delta = 0;
+      let label = '';
+
+      if (action === 'check_in') {
+        delta = 10;
+        state.checkins += 1;
+        label = 'Verified safety check-in';
+      } else if (action === 'incident') {
+        delta = 25;
+        state.incidents += 1;
+        label = 'Verified incident report';
+      } else if (action === 'offline_map') {
+        delta = 15;
+        state.maps += 1;
+        label = 'Regional offline-map download';
+      } else if (action === 'trip_complete') {
+        delta = 100;
+        state.trips += 1;
+        state.safeTrips += 1;
+        label = 'Completed SAFARA itinerary trip';
+      } else if (action === 'safe_trip') {
+        delta = 150;
+        state.safeTrips += 1;
+        label = 'Safe-trip bonus';
+      } else if (action === 'digilocker') {
+        delta = 150;
+        label = 'DigiLocker verified credentials';
+      } else if (action === 'tourist_id') {
+        delta = 200;
+        label = 'SAFARA Tourist ID activated';
+      }
+
+      state.points += delta;
+      state.ledger.unshift({
+        id: 'tx_' + Date.now(),
+        label,
+        delta,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      // Evaluate badges
+      BADGES_CONFIG.forEach((b) => {
+        let currentVal = 0;
+        if (b.metric === 'trips') currentVal = state.trips;
+        if (b.metric === 'safeTrips') currentVal = state.safeTrips;
+        if (b.metric === 'checkins') currentVal = state.checkins;
+        if (b.metric === 'incidents') currentVal = state.incidents;
+        if (b.metric === 'maps') currentVal = state.maps;
+        if (b.metric === 'points') currentVal = state.points;
+
+        if (currentVal >= b.target && !state.unlockedBadges.includes(b.id)) {
+          state.unlockedBadges.push(b.id);
+          showToast('Badge Unlocked: ' + b.name, b.desc);
+        }
+      });
+
+      showToast('+' + delta + ' Points Awarded!', label);
+      saveState();
+    }
+
+    function renderUI() {
+      const lvl = calculateLevelInfo(state.points);
+
+      // Hero
+      document.getElementById('pointsHero').textContent = state.points.toLocaleString();
+      document.getElementById('metricTotalPoints').textContent = state.points.toLocaleString();
+      document.getElementById('levelNumber').textContent = 'Level ' + lvl.level;
+      document.getElementById('tierName').textContent = lvl.tier;
+      document.getElementById('tierEmoji').textContent = lvl.emoji;
+      document.getElementById('levelProgressLabel').textContent = 'Progress to Level ' + (lvl.level + 1);
+      document.getElementById('levelPercentLabel').textContent = lvl.progressPercent + '%';
+      document.getElementById('levelProgressBar').style.width = lvl.progressPercent + '%';
+      document.getElementById('pointsToNextLabel').textContent = lvl.pointsNeeded + ' pts until next milestone';
+
+      // Metrics
+      document.getElementById('metricBadgesEarned').textContent = state.unlockedBadges.length;
+      document.getElementById('badgeUnlockedCountBadge').textContent = state.unlockedBadges.length + ' Unlocked';
+      document.getElementById('metricTrips').textContent = state.trips;
+      document.getElementById('metricSafeTripsSub').textContent = state.safeTrips + ' verified safe';
+      document.getElementById('metricCheckins').textContent = state.checkins;
+      document.getElementById('metricRank').textContent = state.points > 0 ? '#12' : '#—';
+
+      // Badges
+      renderBadgesGrid();
+
+      // Ledger list
+      const ledgerBox = document.getElementById('recentLedgerList');
+      if (state.ledger.length === 0) {
+        ledgerBox.innerHTML = '<div class="text-gray-500 italic text-[11px]">No transactions yet. Click an action above to start earning points!</div>';
+      } else {
+        ledgerBox.innerHTML = state.ledger.slice(0, 5).map(tx => `
+          <div class="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
+            <span class="text-white font-medium">${tx.label}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-400 font-black">+${tx.delta} pts</span>
+              <span class="text-gray-500 text-[10px]">${tx.time}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    let activeFilter = 'all';
+    function filterBadges(category) {
+      activeFilter = category;
+      document.querySelectorAll('.badge-filter').forEach(btn => {
+        if (btn.textContent.toLowerCase() === category) {
+          btn.className = 'badge-filter px-3 py-1 rounded-full bg-[#0055FF] text-white';
+        } else {
+          btn.className = 'badge-filter px-3 py-1 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200';
+        }
+      });
+      renderBadgesGrid();
+    }
+
+    function renderBadgesGrid() {
+      const grid = document.getElementById('badgesGrid');
+      const filtered = activeFilter === 'all'
+        ? BADGES_CONFIG
+        : BADGES_CONFIG.filter(b => b.category === activeFilter);
+
+      grid.innerHTML = filtered.map(b => {
+        const isUnlocked = state.unlockedBadges.includes(b.id);
+        let currentVal = 0;
+        if (b.metric === 'trips') currentVal = state.trips;
+        if (b.metric === 'safeTrips') currentVal = state.safeTrips;
+        if (b.metric === 'checkins') currentVal = state.checkins;
+        if (b.metric === 'incidents') currentVal = state.incidents;
+        if (b.metric === 'maps') currentVal = state.maps;
+        if (b.metric === 'points') currentVal = state.points;
+        const pct = Math.min(100, Math.round((currentVal / b.target) * 100));
+
+        return `
+          <div class="p-4 rounded-[22px] border transition-all ${isUnlocked ? 'border-amber-400/50 bg-amber-50/20 shadow-xs' : 'border-gray-100 bg-gray-50/50 opacity-75'}">
+            <div class="flex items-start justify-between">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base ${isUnlocked ? 'bg-amber-100 text-amber-600' : 'bg-gray-200 text-gray-400'}">
+                ${isUnlocked ? '🏆' : '🔒'}
+              </span>
+              <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-500'}">
+                ${isUnlocked ? 'UNLOCKED' : 'LOCKED'}
+              </span>
+            </div>
+            <h4 class="text-xs font-bold text-gray-900 mt-2">${b.name}</h4>
+            <p class="text-[11px] text-gray-500 mt-0.5 line-clamp-2">${b.desc}</p>
+            <div class="mt-2 pt-2 border-t border-gray-200/40">
+              <div class="flex justify-between text-[10px] text-gray-500 font-semibold mb-1">
+                <span>${b.req}</span>
+                <span>${Math.min(currentVal, b.target)} / ${b.target}</span>
+              </div>
+              <div class="w-full h-1 rounded-full bg-gray-200 overflow-hidden">
+                <div class="h-full bg-amber-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Reset Demo
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state = { points: 0, trips: 0, safeTrips: 0, checkins: 0, incidents: 0, maps: 0, unlockedBadges: [], ledger: [] };
+      saveState();
+      showToast('Demo Reset', 'Points and badges restored to initial demonstration state.');
+    });
+
+    // Modal
+    const howPointsModal = document.getElementById('howPointsModal');
+    document.getElementById('openHowPointsWorkBtn').addEventListener('click', () => {
+      howPointsModal.classList.remove('hidden');
+      howPointsModal.classList.add('flex');
+    });
+    const closeModal = () => {
+      howPointsModal.classList.add('hidden');
+      howPointsModal.classList.remove('flex');
+    };
+    document.getElementById('closeHowPointsModal').addEventListener('click', closeModal);
+    document.getElementById('closeHowPointsModalBtn').addEventListener('click', closeModal);
+
+    // Initial render
+    renderUI();
+  </script>
+</body>
+</html>

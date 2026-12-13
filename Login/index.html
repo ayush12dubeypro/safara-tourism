@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAFARA — Living Green Authentication</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: #0b1016;
+      color: #ffffff;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas#livingGreenCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.3);
+      border-radius: 4px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+    .pulse-glow {
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col justify-between">
+
+  <!-- 1. Background Interactive Living Green Canvas Layer -->
+  <canvas id="livingGreenCanvas"></canvas>
+
+  <!-- Atmospheric Deep Forest Radial Scrim Layer -->
+  <div class="fixed inset-0 pointer-events-none z-0" style="background: radial-gradient(ellipse at 50% 40%, rgba(13, 26, 20, 0.92) 0%, rgba(6, 13, 9, 0.98) 100%);"></div>
+
+  <!-- 2. Header Navigation (z-40) -->
+  <header class="relative z-40 w-full px-4 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between">
+    <!-- Brand Logo -->
+    <a href="#home" class="flex items-center gap-2.5 group">
+      <span class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-emerald-300 shadow-md group-hover:scale-105 transition-transform">
+        <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"></path>
+        </svg>
+      </span>
+      <span class="leading-none text-white">
+        <span class="block text-lg sm:text-xl font-black tracking-wider">SAFARA</span>
+        <span class="block text-[8px] sm:text-[9px] font-semibold text-emerald-200/70 tracking-widest uppercase">Travel Safe</span>
+      </span>
+    </a>
+
+    <!-- Top Centered Navigation Pills -->
+    <nav class="hidden md:flex items-center gap-1.5 p-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 shadow-lg text-xs font-semibold">
+      <a href="#tourism" class="px-3.5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors uppercase tracking-wider text-[11px] font-bold">Tourism</a>
+      <a href="#plan" class="px-3.5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors uppercase tracking-wider text-[11px] font-bold">Plan</a>
+      <a href="#pnr" class="px-3.5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors uppercase tracking-wider text-[11px] font-bold">PNR Status</a>
+      <a href="#support" class="px-3.5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors uppercase tracking-wider text-[11px] font-bold">Support</a>
+    </nav>
+
+    <!-- Controls: Living Green Indicator & Motion Toggle -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="inline-flex items-center gap-1.5 p-1 rounded-full bg-emerald-950/50 backdrop-blur-xl border border-emerald-500/30 text-xs text-white shadow-lg">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">
+          <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2L4 9h3v10h10V9h3L12 2z"></path>
+          </svg>
+          <span>Living Green</span>
+        </div>
+        <div class="w-[1px] h-3.5 bg-emerald-500/30 mx-0.5"></div>
+        <button id="toggleMotionBtn" type="button" class="p-1.5 rounded-full transition-all text-emerald-200/70 hover:text-white hover:bg-white/10" title="Click to pause 3D motion">
+          <svg id="pauseIcon" class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+          <svg id="playIcon" class="w-3 h-3 text-amber-300 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+      </div>
+
+      <a href="../achievements/index.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-all border border-white/15 text-xs font-semibold">
+        <span>Achievements</span>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- 3. Main Center Auth Card Region (z-30) -->
+  <main class="relative z-30 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col items-center justify-center">
+    <div class="relative w-full max-w-[480px] my-auto py-2">
+
+      <!-- Localized Contrast Backing Scrim -->
+      <div class="absolute -inset-6 rounded-[48px] blur-3xl pointer-events-none -z-10 pulse-glow" style="background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18) 0%, rgba(5, 12, 8, 0) 72%);"></div>
+
+      <!-- Auth Glassmorphic Card Container -->
+      <div class="w-full backdrop-blur-2xl rounded-[32px] p-6 sm:p-8 border border-emerald-500/25 bg-[#0d1611]/90 shadow-[0_25px_60px_rgba(3,20,10,0.6)] text-white relative transition-all">
+
+        <!-- Tab Selector: Sign In vs Create Account -->
+        <div class="relative p-1 mb-6 rounded-2xl bg-white/5 border border-white/10 flex items-center">
+          <div id="tabIndicator" class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl backdrop-blur-md border border-emerald-400/30 bg-emerald-500/20 shadow-md transition-all duration-300 left-1"></div>
+          <button id="tabSignIn" type="button" class="relative z-10 flex-1 py-2 text-xs sm:text-sm font-bold text-center text-white transition-colors cursor-pointer">
+            Sign In
+          </button>
+          <button id="tabRegister" type="button" class="relative z-10 flex-1 py-2 text-xs sm:text-sm font-bold text-center text-white/60 hover:text-white/80 transition-colors cursor-pointer">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Notification Banner -->
+        <div id="authAlert" class="hidden mb-4 p-3 rounded-2xl text-xs flex items-center gap-2"></div>
+
+        <!-- ================= PANEL 1: SIGN IN ================= -->
+        <div id="signInPanel" class="space-y-4">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Welcome back, explorer</h2>
+            <p class="text-xs sm:text-sm mt-1 text-emerald-200/70">Your safer journey continues here.</p>
+          </div>
+
+          <!-- Google OAuth Simulation Button -->
+          <button id="googleOAuthBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-gray-50 text-gray-900 text-sm font-bold flex items-center justify-center gap-3 shadow-md hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <!-- Divider -->
+          <div class="relative my-4 flex items-center justify-center">
+            <div class="border-t border-white/10 w-full"></div>
+            <span class="bg-[#0d1611] px-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">or sign in with credentials</span>
+          </div>
+
+          <!-- Sign In Form -->
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">Email or Mobile Number</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/40">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <input id="loginUser" type="text" placeholder="explorer@safara.in or 9876543210" required class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="explorer@safara.in">
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider">Password</label>
+                <button id="openForgotBtn" type="button" class="text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer">Forgot password?</button>
+              </div>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/40">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <input id="loginPass" type="password" placeholder="••••••••" required class="w-full pl-10 pr-11 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="SafaraSafe2026!">
+                <button id="togglePassVisibility" type="button" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-white/40 hover:text-white transition-colors cursor-pointer">
+                  <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center">
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-gray-300">
+                <input type="checkbox" checked class="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-emerald-400">
+                <span>Remember this device for 30 days</span>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-6 rounded-2xl text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/25 hover:shadow-emerald-500/40">
+              <span>Sign in to SAFARA</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
+
+            <button id="guestExploreBtn" type="button" class="w-full py-2.5 px-6 rounded-2xl bg-white/5 hover:bg-white/10 text-white/80 font-bold text-xs transition-colors flex items-center justify-center gap-2 border border-white/10 cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span>Explore as Guest (Preview Mode)</span>
+            </button>
+          </form>
+
+          <div class="mt-4 text-center text-xs text-gray-400">
+            New to SAFARA?
+            <button id="linkToRegister" type="button" class="font-bold text-emerald-300 hover:text-emerald-200 transition-colors underline underline-offset-2 ml-1 cursor-pointer">Create an account</button>
+          </div>
+        </div>
+
+        <!-- ================= PANEL 2: CREATE ACCOUNT (WIZARD) ================= -->
+        <div id="registerPanel" class="hidden space-y-4">
+          <!-- Wizard Step Indicator -->
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <div id="stepDot1" class="h-1.5 w-8 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/40 transition-all"></div>
+              <div id="stepDot2" class="h-1.5 w-4 rounded-full bg-white/20 transition-all"></div>
+              <div id="stepDot3" class="h-1.5 w-4 rounded-full bg-white/20 transition-all"></div>
+            </div>
+            <span id="stepLabel" class="text-[11px] font-bold text-white/50 uppercase tracking-wider">Step 1 of 3</span>
+          </div>
+
+          <div>
+            <h2 id="regHeading" class="text-2xl font-black text-white tracking-tight">Create your SAFARA account</h2>
+            <p id="regSub" class="text-xs mt-1 text-emerald-200/70">Plan confidently. Travel connected. Stay protected.</p>
+          </div>
+
+          <!-- STEP 1 Form: Profile Details -->
+          <form id="regStep1Form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1">Full Name</label>
+              <input id="regName" type="text" placeholder="Aarav Sharma" required class="w-full px-3.5 py-2 rounded-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="Aarav Sharma">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1">Email Address</label>
+              <input id="regEmail" type="email" placeholder="aarav@safara.in" required class="w-full px-3.5 py-2 rounded-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="aarav@safara.in">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1">Mobile Number (India)</label>
+              <div class="flex items-center">
+                <span class="px-3.5 py-2 rounded-l-2xl bg-white/10 border border-r-0 border-white/15 text-sm font-bold text-emerald-300">+91</span>
+                <input id="regPhone" type="tel" placeholder="9876543210" required class="flex-1 px-3.5 py-2 rounded-r-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="9876543210">
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider">Password</label>
+                <span id="pwdStrengthLabel" class="text-[11px] font-bold text-emerald-400">Strong</span>
+              </div>
+              <input id="regPass" type="password" placeholder="Min 8 characters" required class="w-full px-3.5 py-2 rounded-2xl bg-white/5 border border-white/15 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10 transition-all" value="SafaraPass2026!">
+            </div>
+
+            <div class="flex items-start gap-2 pt-1">
+              <input id="regConsent" type="checkbox" checked required class="mt-0.5 w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-emerald-400">
+              <label for="regConsent" class="text-[11px] text-gray-300 leading-tight">I agree to the <a href="#" class="text-emerald-300 underline">Terms of Service</a> and <a href="#" class="text-emerald-300 underline">Privacy Policy</a>.</label>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-6 rounded-2xl text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/25">
+              <span>Continue to Verification</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
+          </form>
+
+          <!-- STEP 2 Form: OTP Verification -->
+          <form id="regStep2Form" class="hidden space-y-4">
+            <div class="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 text-xs font-medium flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>Demo code <strong class="text-white font-bold">583921</strong> sent to +91 <span id="displayPhone">9876543210</span></span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2 text-center">Enter 6-Digit Verification Code</label>
+              <div class="flex justify-center gap-2">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="5">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="8">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="3">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="9">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="2">
+                <input class="otp-box w-11 h-12 text-center text-xl font-black rounded-2xl bg-white/5 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white/10" maxlength="1" value="1">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-white/60 px-1">
+              <button id="backToStep1" type="button" class="text-white/60 hover:text-white font-semibold flex items-center gap-1 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                <span>Change number</span>
+              </button>
+              <button id="resendOtpBtn" type="button" class="text-emerald-300 hover:text-emerald-200 font-bold cursor-pointer">Resend OTP</button>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-6 rounded-2xl text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/25">
+              <span>Verify & Continue</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            </button>
+          </form>
+
+          <!-- STEP 3 Form: Safety & DigiLocker -->
+          <form id="regStep3Form" class="hidden space-y-3.5">
+            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <h4 class="text-xs font-bold text-white/90 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <span>Emergency Contact (Optional)</span>
+              </h4>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Contact Name" value="Papa / Mother" class="px-3 py-2 text-xs rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                <input type="tel" placeholder="Phone Number" value="9876500000" class="px-3 py-2 text-xs rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+              </div>
+            </div>
+
+            <!-- DigiLocker Section -->
+            <div class="p-3.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/10">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span>DigiLocker Identity Verification</span>
+                  </h4>
+                  <p class="text-[11px] text-emerald-200/70 mt-1 leading-relaxed">Official API Setu verification. Confirm identity without sharing Aadhaar numbers.</p>
+                </div>
+              </div>
+
+              <div id="digiStatusBox" class="mt-3">
+                <button id="verifyDigiBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span>Verify with DigiLocker (Level 3 Trust +150 Pts)</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-6 rounded-2xl text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/25">
+              <span>Complete Setup & Launch SAFARA</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
+          </form>
+
+          <div class="mt-4 text-center text-xs text-gray-400">
+            Already have an account?
+            <button id="linkToSignIn" type="button" class="font-bold text-emerald-300 hover:text-emerald-200 transition-colors underline underline-offset-2 ml-1 cursor-pointer">Sign in</button>
+          </div>
+        </div>
+
+        <!-- Trust Footer below Card -->
+        <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-center gap-3 sm:gap-4 text-[11px] text-white/50 tracking-wide font-medium">
+          <span class="flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span>DigiLocker Verified</span>
+          </span>
+          <span>•</span>
+          <span class="flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <span>Scrypt 256-bit</span>
+          </span>
+          <span>•</span>
+          <span class="flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Safe Travel</span>
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- 4. Subtle Footer (z-30) -->
+  <footer class="relative z-30 w-full py-2.5 text-center text-[11px] text-white/40">
+    <p>SAFARA Travel Safe © 2026 • Verified journeys across India</p>
+  </footer>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Google Account Verification Modal -->
+  <div id="googleModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#101813] border border-emerald-500/30 w-full max-w-sm rounded-[28px] p-6 text-white shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span class="font-bold text-sm">Choose Google Account</span>
+        </div>
+        <button id="closeGoogleModal" class="p-1 rounded-full text-white/50 hover:text-white">&times;</button>
+      </div>
+      <p class="text-xs text-white/60">Select an account to verify with SAFARA:</p>
+      <div class="space-y-2">
+        <button class="select-google-account w-full p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-3 transition-colors text-left cursor-pointer" data-email="aarav.travels@gmail.com" data-name="Aarav Sharma">
+          <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center justify-center border border-emerald-500/30">A</div>
+          <div>
+            <div class="text-xs font-bold text-white">Aarav Sharma</div>
+            <div class="text-[11px] text-white/50">aarav.travels@gmail.com</div>
+          </div>
+        </button>
+        <button class="select-google-account w-full p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-3 transition-colors text-left cursor-pointer" data-email="priya.nair@gmail.com" data-name="Priya Nair">
+          <div class="w-8 h-8 rounded-full bg-teal-500/20 text-teal-300 font-bold flex items-center justify-center border border-teal-500/30">P</div>
+          <div>
+            <div class="text-xs font-bold text-white">Priya Nair</div>
+            <div class="text-[11px] text-white/50">priya.nair@gmail.com</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div id="forgotModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#101813] border border-emerald-500/30 w-full max-w-sm rounded-[28px] p-6 text-white shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-sm">Reset Your Password</span>
+        <button id="closeForgotModal" class="p-1 rounded-full text-white/50 hover:text-white">&times;</button>
+      </div>
+      <p class="text-xs text-white/60">Enter your registered email or phone number to receive a secure recovery code:</p>
+      <input type="text" placeholder="explorer@safara.in" value="explorer@safara.in" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs text-white">
+      <button id="sendRecoveryBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-600 transition-colors">
+        Send Secure Reset Link
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= LIVING GREEN 3D CANVAS SCRIPT & INTERACTION ================= -->
+  <script>
+    // 1. Living Green Interactive Botanical Canvas Engine
+    const canvas = document.getElementById('livingGreenCanvas');
+    const ctx = canvas.getContext('2d');
+    let isMotionPaused = false;
+    let width, height;
+    let particles = [];
+    let leaves = [];
+    let time = 0;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Create glowing spores/particles
+    for (let i = 0; i < 45; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.5 + 1,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: -Math.random() * 0.6 - 0.2,
+        alpha: Math.random() * 0.7 + 0.2,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Create fluttering botanical leaves
+    for (let i = 0; i < 9; i++) {
+      leaves.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() * 14 + 10,
+        vy: Math.random() * 0.7 + 0.3,
+        vx: Math.random() * 0.5 - 0.25,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.02,
+        hue: Math.floor(Math.random() * 30 + 135)
+      });
+    }
+
+    function renderCanvas() {
+      if (!isMotionPaused) {
+        time += 0.015;
+        ctx.clearRect(0, 0, width, height);
+
+        // Draw dynamic wireframe topography at the base
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.lineWidth = 1;
+        const gridLines = 14;
+        const baseY = height * 0.82;
+        for (let i = 0; i < gridLines; i++) {
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 30) {
+            const wave = Math.sin(x * 0.005 + time + i * 0.4) * (20 + i * 4);
+            const y = baseY + (i * 14) + wave;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Render spores
+        for (let p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -10) p.y = height + 10;
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+
+          const currentAlpha = p.alpha * (0.6 + 0.4 * Math.sin(time * 2 + p.phase));
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(52, 211, 153, ' + currentAlpha + ')';
+          ctx.shadowColor = 'rgba(16, 185, 129, 0.8)';
+          ctx.shadowBlur = 8;
+          ctx.fill();
+        }
+
+        // Render floating fluttering leaves
+        for (let leaf of leaves) {
+          leaf.y += leaf.vy;
+          leaf.x += Math.sin(time + leaf.y * 0.01) * 0.8;
+          leaf.rot += leaf.rotSpeed;
+          if (leaf.y > height + 20) {
+            leaf.y = -20;
+            leaf.x = Math.random() * width;
+          }
+
+          ctx.save();
+          ctx.translate(leaf.x, leaf.y);
+          ctx.rotate(leaf.rot);
+          ctx.fillStyle = 'hsla(' + leaf.hue + ', 70%, 45%, 0.45)';
+          ctx.strokeStyle = 'hsla(' + leaf.hue + ', 80%, 65%, 0.7)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -leaf.size);
+          ctx.quadraticCurveTo(leaf.size * 0.7, 0, 0, leaf.size);
+          ctx.quadraticCurveTo(-leaf.size * 0.7, 0, 0, -leaf.size);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(renderCanvas);
+    }
+    renderCanvas();
+
+    // Toggle 3D Motion
+    const toggleMotionBtn = document.getElementById('toggleMotionBtn');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const playIcon = document.getElementById('playIcon');
+    toggleMotionBtn.addEventListener('click', () => {
+      isMotionPaused = !isMotionPaused;
+      if (isMotionPaused) {
+        pauseIcon.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        toggleMotionBtn.title = 'Motion paused. Click to resume.';
+      } else {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        toggleMotionBtn.title = 'Click to pause 3D motion.';
+      }
+    });
+
+    // ================= 2. Tabs Switcher =================
+    const tabSignIn = document.getElementById('tabSignIn');
+    const tabRegister = document.getElementById('tabRegister');
+    const tabIndicator = document.getElementById('tabIndicator');
+    const signInPanel = document.getElementById('signInPanel');
+    const registerPanel = document.getElementById('registerPanel');
+    const authAlert = document.getElementById('authAlert');
+
+    function showAlert(msg, isSuccess = false) {
+      authAlert.textContent = msg;
+      authAlert.className = isSuccess
+        ? 'mb-4 p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 text-xs font-semibold'
+        : 'mb-4 p-3 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-200 text-xs font-semibold';
+      authAlert.classList.remove('hidden');
+      setTimeout(() => authAlert.classList.add('hidden'), 5000);
+    }
+
+    function showSignInTab() {
+      tabIndicator.style.left = '4px';
+      tabSignIn.classList.remove('text-white/60');
+      tabSignIn.classList.add('text-white');
+      tabRegister.classList.remove('text-white');
+      tabRegister.classList.add('text-white/60');
+      signInPanel.classList.remove('hidden');
+      registerPanel.classList.add('hidden');
+    }
+
+    function showRegisterTab() {
+      tabIndicator.style.left = 'calc(50%)';
+      tabRegister.classList.remove('text-white/60');
+      tabRegister.classList.add('text-white');
+      tabSignIn.classList.remove('text-white');
+      tabSignIn.classList.add('text-white/60');
+      registerPanel.classList.remove('hidden');
+      signInPanel.classList.add('hidden');
+    }
+
+    tabSignIn.addEventListener('click', showSignInTab);
+    tabRegister.addEventListener('click', showRegisterTab);
+    document.getElementById('linkToRegister').addEventListener('click', showRegisterTab);
+    document.getElementById('linkToSignIn').addEventListener('click', showSignInTab);
+
+    // ================= 3. Login & Guest Flow =================
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = document.getElementById('loginUser').value;
+      showAlert('Welcome back, ' + user + '! Logged in successfully.', true);
+      setTimeout(() => {
+        window.location.href = '../achievements/index.html';
+      }, 1200);
+    });
+
+    document.getElementById('guestExploreBtn').addEventListener('click', () => {
+      showAlert('Continuing in Guest Demonstration Mode...', true);
+      setTimeout(() => {
+        window.location.href = '../achievements/index.html';
+      }, 1000);
+    });
+
+    // Password Visibility Toggle
+    const passInput = document.getElementById('loginPass');
+    document.getElementById('togglePassVisibility').addEventListener('click', () => {
+      passInput.type = passInput.type === 'password' ? 'text' : 'password';
+    });
+
+    // ================= 4. Registration Wizard (Step 1 -> 2 -> 3) =================
+    const stepDot1 = document.getElementById('stepDot1');
+    const stepDot2 = document.getElementById('stepDot2');
+    const stepDot3 = document.getElementById('stepDot3');
+    const stepLabel = document.getElementById('stepLabel');
+    const regHeading = document.getElementById('regHeading');
+    const regSub = document.getElementById('regSub');
+    const regStep1Form = document.getElementById('regStep1Form');
+    const regStep2Form = document.getElementById('regStep2Form');
+    const regStep3Form = document.getElementById('regStep3Form');
+
+    // Step 1 Submit
+    regStep1Form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('displayPhone').textContent = document.getElementById('regPhone').value;
+      regStep1Form.classList.add('hidden');
+      regStep2Form.classList.remove('hidden');
+      stepDot1.className = 'h-1.5 w-4 rounded-full bg-teal-400';
+      stepDot2.className = 'h-1.5 w-8 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/40';
+      stepLabel.textContent = 'Step 2 of 3';
+      regHeading.textContent = 'Verify Mobile Number';
+      regSub.textContent = 'Enter the 6-digit verification code sent to your phone.';
+    });
+
+    // Step 2 Back
+    document.getElementById('backToStep1').addEventListener('click', () => {
+      regStep2Form.classList.add('hidden');
+      regStep1Form.classList.remove('hidden');
+      stepDot1.className = 'h-1.5 w-8 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/40';
+      stepDot2.className = 'h-1.5 w-4 rounded-full bg-white/20';
+      stepLabel.textContent = 'Step 1 of 3';
+      regHeading.textContent = 'Create your SAFARA account';
+      regSub.textContent = 'Plan confidently. Travel connected. Stay protected.';
+    });
+
+    // Step 2 Submit
+    regStep2Form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      regStep2Form.classList.add('hidden');
+      regStep3Form.classList.remove('hidden');
+      stepDot2.className = 'h-1.5 w-4 rounded-full bg-teal-400';
+      stepDot3.className = 'h-1.5 w-8 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/40';
+      stepLabel.textContent = 'Step 3 of 3';
+      regHeading.textContent = 'Safety Setup & DigiLocker';
+      regSub.textContent = 'Configure emergency contacts and optional identity credentials.';
+    });
+
+    // Step 3 DigiLocker Simulation
+    let digiVerified = false;
+    document.getElementById('verifyDigiBtn').addEventListener('click', () => {
+      digiVerified = true;
+      document.getElementById('digiStatusBox').innerHTML = `
+        <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs border border-emerald-500/40">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>DigiLocker Identity Confirmed (Level 3 Trust +150 Pts)</span>
+        </div>
+      `;
+    });
+
+    // Step 3 Complete
+    regStep3Form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      showAlert('Account successfully registered! Loading your travel dashboard...', true);
+      setTimeout(() => {
+        window.location.href = '../achievements/index.html';
+      }, 1500);
+    });
+
+    // OTP Input Auto-advance
+    const otpBoxes = document.querySelectorAll('.otp-box');
+    otpBoxes.forEach((box, index) => {
+      box.addEventListener('input', (e) => {
+        if (e.target.value.length === 1 && index < otpBoxes.length - 1) {
+          otpBoxes[index + 1].focus();
+        }
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && index > 0) {
+          otpBoxes[index - 1].focus();
+        }
+      });
+    });
+
+    // ================= 5. Modals: Google & Forgot Password =================
+    const googleModal = document.getElementById('googleModal');
+    document.getElementById('googleOAuthBtn').addEventListener('click', () => {
+      googleModal.classList.remove('hidden');
+      googleModal.classList.add('flex');
+    });
+    document.getElementById('closeGoogleModal').addEventListener('click', () => {
+      googleModal.classList.add('hidden');
+      googleModal.classList.remove('flex');
+    });
+    document.querySelectorAll('.select-google-account').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.name;
+        googleModal.classList.add('hidden');
+        googleModal.classList.remove('flex');
+        showAlert('Signed in as ' + name + ' via Google!', true);
+        setTimeout(() => {
+          window.location.href = '../achievements/index.html';
+        }, 1200);
+      });
+    });
+
+    const forgotModal = document.getElementById('forgotModal');
+    document.getElementById('openForgotBtn').addEventListener('click', () => {
+      forgotModal.classList.remove('hidden');
+      forgotModal.classList.add('flex');
+    });
+    document.getElementById('closeForgotModal').addEventListener('click', () => {
+      forgotModal.classList.add('hidden');
+      forgotModal.classList.remove('flex');
+    });
+    document.getElementById('sendRecoveryBtn').addEventListener('click', () => {
+      forgotModal.classList.add('hidden');
+      forgotModal.classList.remove('flex');
+      showAlert('Secure recovery link sent! Check your inbox.', true);
+    });
+  </script>
+</body>
+</html>

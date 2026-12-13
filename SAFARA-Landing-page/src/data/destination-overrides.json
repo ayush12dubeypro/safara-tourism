@@ -1,0 +1,14 @@
+{
+  "andaman-and-nicobar": {
+    "name": "Andaman & Nicobar",
+    "subtitle": "Turquoise Waters & Adventure",
+    "alt": "Tropical coast in Andaman and Nicobar",
+    "order": 1
+  },
+  "kerala": {
+    "name": "Kerala",
+    "subtitle": "God's Own Country",
+    "alt": "Green landscape and backwaters in Kerala",
+    "order": 1
+  }
+}

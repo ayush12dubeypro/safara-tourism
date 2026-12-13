@@ -1,0 +1,212 @@
+import React, { useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, Calendar, ArrowRightLeft, User, MapPin, Train } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import Autocomplete from './forms/Autocomplete';
+import { airports, cities, stations } from '../data/demo/locations';
+import { addDaysISO, formatDateShort, todayISO } from '../utils/date';
+import { buildResultUrl, validateSearch } from '../utils/search';
+
+const today = todayISO();
+
+const defaultState = {
+  Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN' },
+  Flights: { from: airports[0], to: airports[1], departureDate: today, returnDate: addDaysISO(today, 3), tripType: 'oneway', travellers: 1, cabin: 'Economy' },
+  Bus: { from: cities[4], to: cities[2], date: today },
+  Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
+};
+
+const FieldShell = ({ icon, label, children }) => (
+  <div className="flex-1 flex items-center bg-[#f5f6f8] rounded-full px-5 py-3 w-full hover:bg-gray-200 transition-colors h-[72px] focus-within:ring-2 focus-within:ring-blue-500 min-w-[180px]">
+    <div className="mr-3 text-gray-500">{icon}</div>
+    <div className="flex flex-col flex-1 min-w-0">
+      <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5">{label}</span>
+      {children}
+    </div>
+  </div>
+);
+
+const SearchWidget = ({ activeMode }) => {
+  const navigate = useNavigate();
+  const [state, setState] = useState(defaultState);
+  const [errors, setErrors] = useState({});
+
+  const values = state[activeMode];
+  const serviceType = activeMode === 'Bus' ? 'buses' : activeMode.toLowerCase();
+  const mapIcon = <MapPin className="w-5 h-5" />;
+
+  const update = (patch) => {
+    setState((current) => ({ ...current, [activeMode]: { ...current[activeMode], ...patch } }));
+    setErrors({});
+  };
+
+  const queryValues = useMemo(() => {
+    if (activeMode === 'Hotels') {
+      return {
+        city: values.city?.code,
+        cityName: values.city?.name,
+        checkIn: values.checkIn,
+        checkOut: values.checkOut,
+        rooms: values.rooms,
+        adults: values.adults,
+        children: values.children,
+      };
+    }
+    return {
+      from: values.from?.code,
+      fromName: values.from?.name,
+      to: values.to?.code,
+      toName: values.to?.name,
+      date: values.date || values.departureDate,
+      departureDate: values.departureDate,
+      travelClass: values.travelClass || values.cabin,
+      quota: values.quota,
+      tripType: values.tripType,
+      returnDate: values.returnDate,
+      travellers: values.travellers,
+    };
+  }, [activeMode, values]);
+
+  const handleSearch = () => {
+    const validation = validateSearch(serviceType, queryValues);
+    if (Object.keys(validation).length) {
+      setErrors(validation);
+      return;
+    }
+    navigate(buildResultUrl(activeMode, queryValues));
+  };
+
+  const swapButton = (
+    <button
+      type="button"
+      onClick={() => update({ from: values.to, to: values.from })}
+      className="bg-[#0055FF] text-white rounded-full p-2 z-10 md:-mx-4 border-[3px] border-white shadow-sm hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-blue-500"
+      aria-label="Swap origin and destination"
+    >
+      <ArrowRightLeft className="w-4 h-4" />
+    </button>
+  );
+
+  const searchButton = (
+    <button onClick={handleSearch} className="bg-[#0055FF] hover:bg-blue-700 text-white rounded-full px-8 h-[72px] font-semibold flex items-center justify-center gap-2 transition-colors ml-0 md:ml-2 shadow-md shrink-0 w-full md:w-auto focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <Search className="w-5 h-5" />
+      <span className="text-base">Search</span>
+    </button>
+  );
+
+  const dateInput = (id, label, value, onChange, min = today) => (
+    <FieldShell icon={<Calendar className="w-5 h-5" />} label={label}>
+      <input
+        id={id}
+        type="date"
+        min={min}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="bg-transparent font-bold text-gray-900 text-sm outline-none"
+        aria-label={label}
+      />
+      <span className="text-[11px] text-gray-500 mt-0.5">{value ? formatDateShort(value) : 'Select date'}</span>
+    </FieldShell>
+  );
+
+  const renderTrainFields = () => (
+    <>
+      <Autocomplete id="train-from" label="From" kind="stations" value={values.from} onChange={(from) => update({ from })} icon={<Train className="w-5 h-5" />} />
+      {swapButton}
+      <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
+      {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
+      <FieldShell icon={<User className="w-5 h-5" />} label="Class & quota">
+        <div className="flex gap-2">
+          <select value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+            {['SL', '3A', '2A', '1A', 'CC', 'EC'].map((item) => <option key={item}>{item}</option>)}
+          </select>
+          <select value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+            <option value="GN">General</option>
+            <option value="TQ">Tatkal</option>
+            <option value="LD">Ladies</option>
+          </select>
+        </div>
+      </FieldShell>
+      {searchButton}
+    </>
+  );
+
+  const renderFlightFields = () => (
+    <>
+      <Autocomplete id="flight-from" label="From" kind="airports" value={values.from} onChange={(from) => update({ from })} icon={mapIcon} />
+      {swapButton}
+      <Autocomplete id="flight-to" label="To" kind="airports" value={values.to} onChange={(to) => update({ to })} icon={mapIcon} />
+      {dateInput('flight-date', 'Departure date', values.departureDate, (departureDate) => update({ departureDate }), today)}
+      <FieldShell icon={<User className="w-5 h-5" />} label="Travellers & class">
+        <div className="flex gap-2">
+          <input type="number" min="1" max="9" value={values.travellers} onChange={(event) => update({ travellers: event.target.value })} className="w-12 bg-transparent font-bold text-sm outline-none" aria-label="Travellers" />
+          <select value={values.cabin} onChange={(event) => update({ cabin: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+            <option>Economy</option>
+            <option>Premium Economy</option>
+            <option>Business</option>
+          </select>
+        </div>
+      </FieldShell>
+      {searchButton}
+    </>
+  );
+
+  const renderBusFields = () => (
+    <>
+      <Autocomplete id="bus-from" label="From" kind="cities" value={values.from} onChange={(from) => update({ from })} icon={mapIcon} />
+      {swapButton}
+      <Autocomplete id="bus-to" label="To" kind="cities" value={values.to} onChange={(to) => update({ to })} icon={mapIcon} />
+      {dateInput('bus-date', 'Date of journey', values.date, (date) => update({ date }))}
+      {searchButton}
+    </>
+  );
+
+  const renderHotelFields = () => (
+    <>
+      <Autocomplete id="hotel-city" label="City, property or location" kind="cities" value={values.city} onChange={(city) => update({ city })} icon={mapIcon} />
+      {dateInput('hotel-checkin', 'Check-in', values.checkIn, (checkIn) => update({ checkIn, checkOut: values.checkOut <= checkIn ? addDaysISO(checkIn, 1) : values.checkOut }))}
+      {dateInput('hotel-checkout', 'Check-out', values.checkOut, (checkOut) => update({ checkOut }), addDaysISO(values.checkIn, 1))}
+      <FieldShell icon={<User className="w-5 h-5" />} label="Guests & rooms">
+        <div className="flex gap-2 text-sm font-bold">
+          <input type="number" min="1" max="6" value={values.rooms} onChange={(event) => update({ rooms: event.target.value })} className="w-10 bg-transparent outline-none" aria-label="Rooms" /> rooms
+          <input type="number" min="1" max="12" value={values.adults} onChange={(event) => update({ adults: event.target.value })} className="w-10 bg-transparent outline-none" aria-label="Adults" /> adults
+        </div>
+      </FieldShell>
+      {searchButton}
+    </>
+  );
+
+  const getFields = () => {
+    switch (activeMode) {
+      case 'Flights': return renderFlightFields();
+      case 'Bus': return renderBusFields();
+      case 'Hotels': return renderHotelFields();
+      default: return renderTrainFields();
+    }
+  };
+
+  return (
+    <div className="w-full flex flex-col items-center relative">
+      <motion.div className="w-full bg-white rounded-[40px] shadow-lg relative z-10 p-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
+        <AnimatePresence mode="wait">
+          <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col md:flex-row items-center w-full gap-2 p-2">
+            {getFields()}
+          </motion.div>
+        </AnimatePresence>
+      </motion.div>
+      {Object.keys(errors).length > 0 && (
+        <div className="mt-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-sm font-semibold">
+          {Object.values(errors)[0]}
+        </div>
+      )}
+      <motion.div className="bg-[#ccf2d9] rounded-b-[24px] px-8 py-3.5 flex flex-wrap justify-center gap-6 md:gap-10 text-[11px] font-bold text-green-900 -mt-6 pt-8 w-[96%] z-0" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
+        <span>Provider-safe handoff</span>
+        <span>URL-backed search</span>
+        <span>Demo data labelled</span>
+        <span>No fake live booking</span>
+      </motion.div>
+    </div>
+  );
+};
+
+export default SearchWidget;

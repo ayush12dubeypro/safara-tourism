@@ -1,0 +1,15 @@
+:root {
+  --safara-blue: #075BE8;
+  --deep-navy: #082847;
+  --page-bg: #F7F9FC;
+  --card-bg: #FFFFFF;
+  --text-dark: #101828;
+  --text-muted: #475467;
+  --border-color: #E5E7EB;
+  
+  --region-north: #3B82F6;
+  --region-east: #10B981;
+  --region-west: #F97316;
+  --region-south: #8B5CF6;
+  --region-islands: #14B8A6;
+}

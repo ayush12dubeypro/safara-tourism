@@ -1,0 +1,333 @@
+{
+  "north": [
+    {
+      "id": "delhi",
+      "slug": "delhi",
+      "name": "Delhi",
+      "subtitle": "",
+      "alt": "Travel destination view of Delhi",
+      "region": "north",
+      "poster": "/media/destinations/north/delhi/poster.webp",
+      "video": "/media/destinations/north/delhi/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "kashmir",
+      "slug": "kashmir",
+      "name": "Kashmir",
+      "subtitle": "",
+      "alt": "Travel destination view of Kashmir",
+      "region": "north",
+      "poster": "/media/destinations/north/kashmir/poster.webp",
+      "video": "/media/destinations/north/kashmir/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "ladakh",
+      "slug": "ladakh",
+      "name": "Ladakh",
+      "subtitle": "",
+      "alt": "Travel destination view of Ladakh",
+      "region": "north",
+      "poster": "/media/destinations/north/ladakh/poster.webp",
+      "video": "/media/destinations/north/ladakh/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "manali",
+      "slug": "manali",
+      "name": "Manali",
+      "subtitle": "",
+      "alt": "Travel destination view of Manali",
+      "region": "north",
+      "poster": "/media/destinations/north/manali/poster.webp",
+      "video": "/media/destinations/north/manali/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "shimla",
+      "slug": "shimla",
+      "name": "Shimla",
+      "subtitle": "",
+      "alt": "Travel destination view of Shimla",
+      "region": "north",
+      "poster": "/media/destinations/north/shimla/poster.webp",
+      "video": "/media/destinations/north/shimla/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "uttarakhand",
+      "slug": "uttarakhand",
+      "name": "Uttarakhand",
+      "subtitle": "",
+      "alt": "Travel destination view of Uttarakhand",
+      "region": "north",
+      "poster": "/media/destinations/north/uttarakhand/poster.webp",
+      "video": "/media/destinations/north/uttarakhand/video.mp4",
+      "enabled": true
+    }
+  ],
+  "east": [
+    {
+      "id": "assam",
+      "slug": "assam",
+      "name": "Assam",
+      "subtitle": "",
+      "alt": "Travel destination view of Assam",
+      "region": "east",
+      "poster": "/media/destinations/east/assam/poster.webp",
+      "video": "/media/destinations/east/assam/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "bihar",
+      "slug": "bihar",
+      "name": "Bihar",
+      "subtitle": "",
+      "alt": "Travel destination view of Bihar",
+      "region": "east",
+      "poster": "/media/destinations/east/bihar/poster.webp",
+      "video": "/media/destinations/east/bihar/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "jharkhand",
+      "slug": "jharkhand",
+      "name": "Jharkhand",
+      "subtitle": "",
+      "alt": "Travel destination view of Jharkhand",
+      "region": "east",
+      "poster": "/media/destinations/east/jharkhand/poster.webp",
+      "video": "/media/destinations/east/jharkhand/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "manipur",
+      "slug": "manipur",
+      "name": "Manipur",
+      "subtitle": "",
+      "alt": "Travel destination view of Manipur",
+      "region": "east",
+      "poster": "/media/destinations/east/manipur/poster.webp",
+      "video": "/media/destinations/east/manipur/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "meghalaya",
+      "slug": "meghalaya",
+      "name": "Meghalaya",
+      "subtitle": "",
+      "alt": "Travel destination view of Meghalaya",
+      "region": "east",
+      "poster": "/media/destinations/east/meghalaya/poster.webp",
+      "video": "/media/destinations/east/meghalaya/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "mizoram",
+      "slug": "mizoram",
+      "name": "Mizoram",
+      "subtitle": "",
+      "alt": "Travel destination view of Mizoram",
+      "region": "east",
+      "poster": "/media/destinations/east/mizoram/poster.webp",
+      "video": "/media/destinations/east/mizoram/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "nagaland",
+      "slug": "nagaland",
+      "name": "Nagaland",
+      "subtitle": "",
+      "alt": "Travel destination view of Nagaland",
+      "region": "east",
+      "poster": "/media/destinations/east/nagaland/poster.webp",
+      "video": "/media/destinations/east/nagaland/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "odisha",
+      "slug": "odisha",
+      "name": "Odisha",
+      "subtitle": "",
+      "alt": "Travel destination view of Odisha",
+      "region": "east",
+      "poster": "/media/destinations/east/odisha/poster.webp",
+      "video": "/media/destinations/east/odisha/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "sikkim",
+      "slug": "sikkim",
+      "name": "Sikkim",
+      "subtitle": "",
+      "alt": "Travel destination view of Sikkim",
+      "region": "east",
+      "poster": "/media/destinations/east/sikkim/poster.webp",
+      "video": "/media/destinations/east/sikkim/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "tripura",
+      "slug": "tripura",
+      "name": "Tripura",
+      "subtitle": "",
+      "alt": "Travel destination view of Tripura",
+      "region": "east",
+      "poster": "/media/destinations/east/tripura/poster.webp",
+      "video": "/media/destinations/east/tripura/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "west-bengal",
+      "slug": "west-bengal",
+      "name": "West Bengal",
+      "subtitle": "",
+      "alt": "Travel destination view of West Bengal",
+      "region": "east",
+      "poster": "/media/destinations/east/west-bengal/poster.webp",
+      "video": "/media/destinations/east/west-bengal/video.mp4",
+      "enabled": true
+    }
+  ],
+  "west": [
+    {
+      "id": "goa",
+      "slug": "goa",
+      "name": "Goa",
+      "subtitle": "",
+      "alt": "Travel destination view of Goa",
+      "region": "west",
+      "poster": "/media/destinations/west/goa/poster.webp",
+      "video": "/media/destinations/west/goa/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "gujarat",
+      "slug": "gujarat",
+      "name": "Gujarat",
+      "subtitle": "",
+      "alt": "Travel destination view of Gujarat",
+      "region": "west",
+      "poster": "/media/destinations/west/gujarat/poster.webp",
+      "video": "/media/destinations/west/gujarat/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "madhya-pradesh",
+      "slug": "madhya-pradesh",
+      "name": "Madhya Pradesh",
+      "subtitle": "",
+      "alt": "Travel destination view of Madhya Pradesh",
+      "region": "west",
+      "poster": "/media/destinations/west/madhya-pradesh/poster.webp",
+      "video": "/media/destinations/west/madhya-pradesh/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "maharashtra",
+      "slug": "maharashtra",
+      "name": "Maharashtra",
+      "subtitle": "",
+      "alt": "Travel destination view of Maharashtra",
+      "region": "west",
+      "poster": "/media/destinations/west/maharashtra/poster.webp",
+      "video": "/media/destinations/west/maharashtra/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "rajasthan",
+      "slug": "rajasthan",
+      "name": "Rajasthan",
+      "subtitle": "",
+      "alt": "Travel destination view of Rajasthan",
+      "region": "west",
+      "poster": "/media/destinations/west/rajasthan/poster.webp",
+      "video": "/media/destinations/west/rajasthan/video.mp4",
+      "enabled": true
+    }
+  ],
+  "south": [
+    {
+      "id": "andhra-pradesh",
+      "slug": "andhra-pradesh",
+      "name": "Andhra Pradesh",
+      "subtitle": "",
+      "alt": "Travel destination view of Andhra Pradesh",
+      "region": "south",
+      "poster": "/media/destinations/south/andhra-pradesh/poster.webp",
+      "video": "/media/destinations/south/andhra-pradesh/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "karnataka",
+      "slug": "karnataka",
+      "name": "Karnataka",
+      "subtitle": "",
+      "alt": "Travel destination view of Karnataka",
+      "region": "south",
+      "poster": "/media/destinations/south/karnataka/poster.webp",
+      "video": "/media/destinations/south/karnataka/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "kerala",
+      "slug": "kerala",
+      "name": "Kerala",
+      "subtitle": "God's Own Country",
+      "alt": "Green landscape and backwaters in Kerala",
+      "region": "south",
+      "poster": "/media/destinations/south/kerala/poster.webp",
+      "video": "/media/destinations/south/kerala/video.mp4",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "tamil-nadu",
+      "slug": "tamil-nadu",
+      "name": "Tamil Nadu",
+      "subtitle": "",
+      "alt": "Travel destination view of Tamil Nadu",
+      "region": "south",
+      "poster": "/media/destinations/south/tamil-nadu/poster.webp",
+      "video": "/media/destinations/south/tamil-nadu/video.mp4",
+      "enabled": true
+    },
+    {
+      "id": "telangana",
+      "slug": "telangana",
+      "name": "Telangana",
+      "subtitle": "",
+      "alt": "Travel destination view of Telangana",
+      "region": "south",
+      "poster": "/media/destinations/south/telangana/poster.webp",
+      "video": "/media/destinations/south/telangana/video.mp4",
+      "enabled": true
+    }
+  ],
+  "islands": [
+    {
+      "id": "andaman-and-nicobar",
+      "slug": "andaman-and-nicobar",
+      "name": "Andaman & Nicobar",
+      "subtitle": "Turquoise Waters & Adventure",
+      "alt": "Tropical coast in Andaman and Nicobar",
+      "region": "islands",
+      "poster": "/media/destinations/islands/andaman-and-nicobar/poster.webp",
+      "video": "/media/destinations/islands/andaman-and-nicobar/video.mp4",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "lakshadweep",
+      "slug": "lakshadweep",
+      "name": "Lakshadweep",
+      "subtitle": "",
+      "alt": "Travel destination view of Lakshadweep",
+      "region": "islands",
+      "poster": "/media/destinations/islands/lakshadweep/poster.webp",
+      "video": "/media/destinations/islands/lakshadweep/video.mp4",
+      "enabled": true
+    }
+  ]
+}

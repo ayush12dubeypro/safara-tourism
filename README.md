@@ -1,54 +1,63 @@
-# Safara Tourism
+# SAFARA Platform
 
-## One-time setup
+SAFARA is organized as a single multi-application workspace. Each domain keeps
+its own framework and dependencies, while the repository root provides shared
+commands and cross-application navigation.
 
-1. Create a local env file:
+## Applications
 
-```powershell
-Copy-Item .env.example .env.local
-```
+| Application | Directory | Local URL |
+| --- | --- | --- |
+| Landing Page | `SAFARA-Landing-page` | `http://localhost:5173` |
+| Dashboard | `Dashboard/SAFARA-Dashboard` | `http://localhost:5178/dashboard` |
+| Authentication API | `scripts/auth-server.mjs` | `http://localhost:5179/api/auth/health` |
+| Smart Planning | `Smart_Planning` | `http://localhost:5174` |
+| Smart Planning API | `Smart_Planning/server` | `http://localhost:3001/api/health` |
+| Safety Center | `Safety_Center` | `http://localhost:5175` |
+| Safety Center API | `Safety_Center/server` | `http://localhost:5176/api/health` |
+| Travel Community | `Travel Community` | `http://localhost:5177/community` |
 
-2. Open `.env.local`.
+## Run the integrated platform
 
-If you want live Hugging Face responses, add your own token.
-If you leave `HF_TOKEN` empty, the chatbot still runs in local fallback mode.
-
-```env
-HF_TOKEN=
-PORT=3001
-```
-
-## Start commands
-
-Run both website and chatbot:
-
-```powershell
-npm start
-```
-
-Run only the website:
+Install each application once using its existing lockfile, then run from the
+repository root:
 
 ```powershell
-npm run site
+npm run dev
 ```
 
-Run only the chatbot:
+The root process starts the landing page, dashboard, Smart Planning web
+application and API, Safety Center web application and API, and Travel
+Community together. Open `http://localhost:5173` to enter the platform through
+the landing page. Press
+`Ctrl+C` once to stop the platform.
 
-```powershell
-npm run chat
-```
+## Cross-application configuration
 
-## URLs
+The landing page reads `VITE_DASHBOARD_URL`, `VITE_SMART_PLANNING_URL`,
+`VITE_SAFETY_CENTER_URL`, and `VITE_TRAVEL_COMMUNITY_URL`. The integrated local
+launcher supplies the local service URLs automatically. Login and registration
+stay on the landing page. Registration records are stored in `data/users.json`
+with hashed passwords. After a verified login, the session cookie unlocks the
+dashboard. Landing-page feature cards remain informational and do not navigate.
 
-- Website: `http://127.0.0.1:3000`
-- Chatbot: `http://127.0.0.1:3001`
-- Chatbot status: `http://127.0.0.1:3001/api/status`
+The dashboard reads `NEXT_PUBLIC_SMART_PLANNING_URL`. The integrated local
+launcher supplies `http://localhost:5174` automatically. The two controls
+labelled Smart Planning open that home page, while trip-planning CTAs append
+`/travel-planning`. Set the variable in deployment environments to the
+deployed Smart Planning base URL.
 
-## Notes
+The dashboard reads `NEXT_PUBLIC_SAFETY_CENTER_URL` for the Safety Center
+home page. The integrated launcher supplies `http://localhost:5175` locally.
 
-- `chatbot-server.mjs` automatically loads `.env.local` and `.env`
-- You can safely share the project without your token as long as `.env.local` does not contain a real key
-- the chatbot already uses a supported default Hugging Face model, so you do not need to set `HF_MODEL`
-- If `/api/status` shows `mode: "huggingface"`, the chatbot is using the live Hugging Face model
-- If `/api/status` shows `mode: "local"`, the chatbot is running without an API key
-- If port `3001` is already in use, stop the old process before restarting
+The dashboard reads `NEXT_PUBLIC_TRAVEL_COMMUNITY_URL` for the Travel
+Community application. The integrated launcher supplies
+`http://localhost:5177` locally, and both Dashboard controls open its
+`/community` landing page.
+
+## Architecture rule
+
+Keep domain-specific UI inside its application directory. Put only shared
+contracts, configuration, tooling, and reusable packages at the repository
+root. This keeps domain interfaces decoupled from the dashboard implementation
+as the platform grows.

@@ -1,0 +1,234 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Filter, Hotel, Plane, SlidersHorizontal, Train, Bus } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { createCheckout, searchService } from '../../api/client';
+import HandoffModal from '../../components/booking/HandoffModal';
+import ModeBanner from '../../components/feedback/ModeBanner';
+import { addDaysISO, formatDateShort } from '../../utils/date';
+import { formatCurrency, formatDuration, getLowestFare } from '../../utils/format';
+import { parseSearchParams, encodeSearchParams } from '../../utils/search';
+
+const iconByType = { trains: Train, flights: Plane, buses: Bus, hotels: Hotel };
+const labels = { trains: 'Trains', flights: 'Flights', buses: 'Buses', hotels: 'Hotels' };
+
+function selectionFor(type, item, price) {
+  if (type === 'hotels') {
+    return { type, id: item.id, title: item.name, summary: `${item.location.name} · ${item.location.area}`, dateLabel: `Room from ${formatCurrency(price)}` };
+  }
+  const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator;
+  return { type, id: item.id, title, summary: `${item.origin?.name || item.origin?.code} -> ${item.destination?.name || item.destination?.code}`, dateLabel: `${formatDateShort(item.departure.date)} · ${item.departure.time}` };
+}
+
+const ResultsPage = ({ type }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = useMemo(() => parseSearchParams(location.search), [location.search]);
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState('');
+  const [sort, setSort] = useState('recommended');
+  const [availabilityOnly, setAvailabilityOnly] = useState(false);
+  const [selectedClass, setSelectedClass] = useState(params.travelClass || 'all');
+  const [handoffSelection, setHandoffSelection] = useState(null);
+  const [providerMeta, setProviderMeta] = useState({ mode: 'demo', live: false, message: '' });
+  const [checkoutError, setCheckoutError] = useState('');
+  const Icon = iconByType[type];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    searchService(type, params, controller.signal)
+      .then((payload) => {
+        setItems(payload.results || []);
+        setProviderMeta({ mode: payload.mode, live: payload.live, demo: payload.demo, message: payload.message });
+        setStatus('success');
+      })
+      .catch((requestError) => {
+        setError(requestError.message || 'We could not load results right now.');
+        setStatus('error');
+      });
+    return () => controller.abort();
+  }, [type, params]);
+
+  const visibleItems = useMemo(() => {
+    let filtered = [...items];
+    if (availabilityOnly) {
+      filtered = filtered.filter((item) => (item.classes || []).some((entry) => entry.availability?.status === 'AVAILABLE') || item.availableSeats > 0 || item.rooms?.length);
+    }
+    if (selectedClass !== 'all') {
+      filtered = filtered.filter((item) => (item.classes || item.fares || []).some((entry) => entry.code === selectedClass || entry.cabin === selectedClass));
+    }
+    filtered.sort((a, b) => {
+      if (sort === 'departure') return (a.departure?.time || '').localeCompare(b.departure?.time || '');
+      if (sort === 'duration') return (a.durationMinutes || 0) - (b.durationMinutes || 0);
+      if (sort === 'fare') return (getLowestFare(a)?.amount || a.fare?.amount || 0) - (getLowestFare(b)?.amount || b.fare?.amount || 0);
+      return 0;
+    });
+    return filtered;
+  }, [items, availabilityOnly, selectedClass, sort]);
+
+  const changeDate = (days) => {
+    const key = type === 'hotels' ? 'checkIn' : 'date';
+    const current = params[key] || params.departureDate;
+    const next = addDaysISO(current, days);
+    const nextParams = { ...params, [key]: next };
+    if (type === 'flights') nextParams.departureDate = next;
+    if (type === 'hotels') nextParams.checkOut = addDaysISO(next, 1);
+    navigate(`${location.pathname}?${encodeSearchParams(nextParams)}`);
+  };
+
+  const routeSummary = type === 'hotels'
+    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn} to ${params.checkOut}`
+    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate}`;
+
+  const renderTiming = (item) => item.departure && (
+    <div className="flex items-center justify-between mb-5 min-w-0">
+      <div className="min-w-[90px]">
+        <div className="text-2xl font-bold text-gray-900">{item.departure.time}</div>
+        <div className="text-xs text-gray-500">{formatDateShort(item.departure.date)}</div>
+        <div className="text-sm font-semibold text-gray-800 truncate">{item.origin?.name}</div>
+      </div>
+      <div className="flex-1 flex items-center px-4 min-w-[120px]">
+        <div className="flex-1 border-t-2 border-dashed border-gray-200" />
+        <span className="text-xs font-bold text-gray-500 mx-3 whitespace-nowrap">{formatDuration(item.durationMinutes)}</span>
+        <div className="flex-1 border-t-2 border-dashed border-gray-200" />
+      </div>
+      <div className="text-right min-w-[90px]">
+        <div className="text-2xl font-bold text-gray-900">{item.arrival.time}</div>
+        <div className="text-xs text-gray-500">{formatDateShort(item.arrival.date)}</div>
+        <div className="text-sm font-semibold text-gray-800 truncate">{item.destination?.name}</div>
+      </div>
+    </div>
+  );
+
+  const handleSelect = async (selection) => {
+    setCheckoutError('');
+    if (providerMeta.mode === 'authorized_api' && providerMeta.live) {
+      try {
+        const checkout = await createCheckout(selection);
+        window.open(checkout.checkoutUrl, '_blank', 'noopener,noreferrer');
+        return;
+      } catch (checkoutRequestError) {
+        setCheckoutError(checkoutRequestError.message || 'Checkout could not be created. Please try again.');
+        return;
+      }
+    }
+    setHandoffSelection(selection);
+  };
+
+  const renderCard = (item) => {
+    const price = getLowestFare(item) || item.fare;
+    const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator || item.name;
+    return (
+      <article key={item.id} className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-100">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-5">
+          {item.image && <img src={item.image} alt="" loading="lazy" className="w-full lg:w-52 h-40 object-cover rounded-2xl" />}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">{title}</h3>
+                <p className="text-sm text-gray-500">{[item.trainNumber, item.trainType, item.busType, item.location?.area, item.stops === 0 ? 'Non-stop' : item.stops ? `${item.stops} stop` : null].filter(Boolean).join(' · ')}</p>
+              </div>
+              {item.demo && <span className="bg-amber-100 text-amber-800 rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">Demo data</span>}
+            </div>
+            {renderTiming(item)}
+            {type === 'hotels' && (
+              <div className="flex flex-wrap gap-2 mb-5">
+                <span className="font-bold text-sm text-gray-900">{item.starCategory} star · {item.rating}/5</span>
+                {item.facilities.map((facility) => <span key={facility} className="text-xs bg-gray-100 px-3 py-1 rounded-full text-gray-600">{facility}</span>)}
+              </div>
+            )}
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {(item.classes || item.fares || item.rooms || [{ fare: item.fare, code: item.busType }]).map((option) => {
+                const optionPrice = option.fare || option.total || option.rate;
+                return (
+                  <button type="button" key={option.id || option.code || option.cabin} onClick={() => handleSelect(selectionFor(type, item, optionPrice))} className="min-w-[140px] rounded-xl border border-green-200 bg-green-50 p-3 text-left hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-bold text-gray-700">{option.code || option.cabin || option.name}</span>
+                      <span className="font-bold text-gray-700 text-sm">{formatCurrency(optionPrice)}</span>
+                    </div>
+                    <div className="font-bold text-green-700 mt-2">{option.availability?.status || (item.availableSeats ? `${item.availableSeats} seats` : 'Select')}</div>
+                    {option.availability?.count && <div className="text-[10px] font-semibold text-green-700/70">Count {option.availability.count}</div>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <button type="button" onClick={() => handleSelect(selectionFor(type, item, price))} className="bg-[#0055FF] text-white rounded-full px-6 py-3 font-semibold hover:bg-blue-700 h-max focus:outline-none focus:ring-2 focus:ring-blue-500">
+            {providerMeta.live ? 'Continue to payment' : type === 'hotels' ? 'Select room' : 'Book'}
+          </button>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f5f6f8] pb-20">
+      <header className="bg-white py-4 px-6 md:px-8 flex flex-wrap gap-4 justify-between items-center shadow-sm">
+        <Link to="/" className="flex items-center gap-2 font-bold text-gray-900"><ArrowLeft size={18} /> SAFARA</Link>
+        <nav className="flex bg-gray-100 rounded-full p-1 overflow-x-auto">
+          {Object.entries(labels).map(([key, label]) => {
+            const TabIcon = iconByType[key];
+            return <Link key={key} to={`/${key}/results`} className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium text-sm ${type === key ? 'bg-black text-white' : 'text-gray-600'}`}><TabIcon size={16} /> {label}</Link>;
+          })}
+        </nav>
+      </header>
+      <main className="max-w-[1400px] mx-auto px-4 md:px-6 mt-6">
+        <div className="mb-4"><ModeBanner /></div>
+        {providerMeta.message && (
+          <div className={`mb-4 rounded-2xl px-4 py-3 text-sm font-semibold ${providerMeta.live ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-blue-50 text-blue-900 border border-blue-200'}`}>
+            {providerMeta.message}
+          </div>
+        )}
+        {checkoutError && (
+          <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-semibold bg-red-50 text-red-700 border border-red-200">
+            {checkoutError}
+          </div>
+        )}
+        <section className="bg-white rounded-[32px] p-5 shadow-sm mb-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center"><Icon size={22} /></div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">{labels[type]} results</h1>
+                <p className="text-sm text-gray-500">{routeSummary}</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => changeDate(-1)} className="rounded-full border px-4 py-2 text-sm font-semibold hover:bg-gray-50" type="button">Previous day</button>
+              <button onClick={() => changeDate(1)} className="rounded-full border px-4 py-2 text-sm font-semibold hover:bg-gray-50" type="button">Next day</button>
+            </div>
+          </div>
+        </section>
+        <div className="flex flex-col lg:flex-row gap-6">
+          <aside className="lg:w-[280px] shrink-0">
+            <div className="bg-white rounded-[24px] p-5 shadow-sm sticky top-4">
+              <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><Filter size={18} /> Filter results</h2>
+              <label className="flex items-center gap-2 text-sm font-semibold mb-4"><input type="checkbox" checked={availabilityOnly} onChange={(event) => setAvailabilityOnly(event.target.checked)} />Available options</label>
+              <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Class / cabin</label>
+              <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold mb-4">
+                <option value="all">All</option>
+                {['SL', '3A', '2A', '1A', 'CC', 'EC', 'Economy', 'Business'].map((item) => <option key={item}>{item}</option>)}
+              </select>
+              <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Sort</label>
+              <select value={sort} onChange={(event) => setSort(event.target.value)} className="w-full rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold">
+                <option value="recommended">Recommended</option>
+                <option value="departure">Departure</option>
+                <option value="duration">Duration</option>
+                <option value="fare">Fare</option>
+              </select>
+            </div>
+          </aside>
+          <section className="flex-1 space-y-4">
+            {status === 'loading' && <div className="bg-white rounded-[24px] p-8 text-gray-600 font-semibold flex items-center gap-2"><SlidersHorizontal size={18} /> Searching {labels[type].toLowerCase()}...</div>}
+            {status === 'error' && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">We couldn't load {labels[type].toLowerCase()} right now.</h2><p className="text-gray-500 mt-2">{error}</p><button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#0055FF] text-white px-5 py-3 font-semibold">Try again</button></div>}
+            {status === 'success' && visibleItems.length === 0 && <div className="bg-white rounded-[24px] p-8"><h2 className="font-bold text-lg text-gray-900">No results match these filters.</h2><p className="text-gray-500 mt-2">Your search is preserved. Try changing the date or filters.</p></div>}
+            {status === 'success' && visibleItems.map(renderCard)}
+          </section>
+        </div>
+      </main>
+      <HandoffModal selection={handoffSelection} onClose={() => setHandoffSelection(null)} />
+    </div>
+  );
+};
+
+export default ResultsPage;

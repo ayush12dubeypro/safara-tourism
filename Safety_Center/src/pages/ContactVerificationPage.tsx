@@ -1,0 +1,9 @@
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Shield, UserCheck, XCircle } from 'lucide-react';
+
+export function ContactVerificationPage({ token }: { token: string }) {
+  const [info,setInfo]=useState<{name:string;relationship:string;phone:string;status:string}|null>(null);const[error,setError]=useState('');const[done,setDone]=useState(false);
+  useEffect(()=>{fetch(`/api/public/contact-verification/${encodeURIComponent(token)}`).then((response)=>response.json()).then((payload)=>{if(!payload.ok)throw new Error(payload.error.message);setInfo(payload.data);}).catch((cause)=>setError(cause instanceof Error?cause.message:'Invitation unavailable.'));},[token]);
+  const confirm=()=>fetch(`/api/public/contact-verification/${encodeURIComponent(token)}`,{method:'POST',headers:{'Content-Type':'application/json'}}).then((response)=>response.json()).then((payload)=>{if(!payload.ok)throw new Error(payload.error.message);setDone(true);}).catch((cause)=>setError(cause instanceof Error?cause.message:'Verification failed.'));
+  return <main className="verification-page"><div className="verification-card card"><div className="brand"><Shield className="brand-mark"/>SAFARA</div>{error?<><XCircle className="verify-hero error"/><h1>Invitation unavailable</h1><p>{error}</p></>:done?<><CheckCircle2 className="verify-hero success"/><h1>Contact verified</h1><p>You can now receive the SAFARA alert types the traveler explicitly permits.</p></>:info?<><UserCheck className="verify-hero"/><h1>Trusted contact invitation</h1><p><b>{info.name}</b> ({info.relationship}) has been added at {info.phone}. Confirm only if you recognize this traveler and consent to receiving safety alerts.</p><button className="button primary full" onClick={confirm}>Confirm invitation</button></>:<p>Loading secure invitation…</p>}</div></main>;
+}

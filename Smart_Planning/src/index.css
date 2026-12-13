@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --color-irctc-blue: #223c68;
+  --color-irctc-orange: #fb792b;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f7f9fc;
+}
