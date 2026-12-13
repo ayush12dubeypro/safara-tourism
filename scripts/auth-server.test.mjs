@@ -64,6 +64,18 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
   assert.equal(session.status, 200);
   assert.equal((await session.json()).user.name, 'Test Traveller');
 
+  const googleRes = await fetch(`${baseUrl}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Ayush Dubey', email: 'ayush.google@gmail.com' }),
+  });
+  assert.equal(googleRes.status, 200);
+  const googleCookie = googleRes.headers.get('set-cookie');
+  assert.match(googleCookie, /safara_session=/);
+  const googleSession = await fetch(`${baseUrl}/api/auth/session`, { headers: { cookie: googleCookie } });
+  assert.equal(googleSession.status, 200);
+  assert.equal((await googleSession.json()).user.name, 'Ayush Dubey');
+
   // Verify SQLite session persistence across server restarts
   server.closeAllConnections?.();
   await new Promise((resolve) => server.close(resolve));

@@ -103,7 +103,10 @@ function validateRegistration({ name, email, password }) {
 
 function corsHeaders(request) {
   const origin = request.headers.origin;
-  const configuredOrigins = (process.env.AUTH_ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:5178')
+  const configuredOrigins = (
+    process.env.AUTH_ALLOWED_ORIGINS ||
+    'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5177,http://localhost:5178,http://127.0.0.1:5173,http://127.0.0.1:5178'
+  )
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
@@ -199,6 +202,66 @@ export function createAuthServer({ dataFile = process.env.SAFARA_AUTH_DATA_FILE 
           return;
         }
         json(response, 200, { user: publicUser(user) }, cors);
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/auth/google') {
+        const body = await readBody(request);
+        const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
+        const idToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+        let verifiedEmail = '';
+        let verifiedName = '';
+
+        if (idToken) {
+          const tokenRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+          if (!tokenRes.ok) {
+            json(response, 401, { error: 'Invalid Google sign-in token.' }, cors);
+            return;
+          }
+          const info = await tokenRes.json();
+          if (googleClientId && info.aud !== googleClientId) {
+            json(response, 401, { error: 'Google token audience mismatch.' }, cors);
+            return;
+          }
+          verifiedEmail = String(info.email || '').trim().toLowerCase();
+          verifiedName = String(info.name || verifiedEmail.split('@')[0] || 'SAFARA Explorer').trim();
+        } else if (process.env.NODE_ENV !== 'production' && !googleClientId) {
+          verifiedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+          verifiedName = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(verifiedEmail)) {
+            json(response, 400, { error: 'Enter a valid Google email address.' }, cors);
+            return;
+          }
+          if (!verifiedName || verifiedName.length < 2) {
+            verifiedName = verifiedEmail.split('@')[0];
+          }
+        } else {
+          json(response, 503, { error: 'Google OAuth requires GOOGLE_CLIENT_ID and idToken verification in production.' }, cors);
+          return;
+        }
+
+        const users = await loadUsers(dataFile);
+        let user = users.find((candidate) => candidate.email === verifiedEmail);
+        if (!user) {
+          const randomSecret = hashPassword(randomBytes(24).toString('hex'));
+          user = {
+            id: randomUUID(),
+            name: verifiedName,
+            email: verifiedEmail,
+            provider: 'google',
+            ...randomSecret,
+            createdAt: new Date().toISOString(),
+          };
+          users.push(user);
+          await saveUsers(dataFile, users);
+        }
+        const token = randomBytes(32).toString('hex');
+        insertSession.run(token, user.id, Date.now() + sessionLifetimeMs);
+        const secure = process.env.AUTH_COOKIE_SECURE === 'true' ? '; Secure' : '';
+        json(response, 200, { user: publicUser(user), provider: 'google' }, {
+          ...cors,
+          'Set-Cookie': `safara_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(sessionLifetimeMs / 1000)}${secure}`,
+        });
         return;
       }
 

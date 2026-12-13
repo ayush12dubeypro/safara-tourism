@@ -10,23 +10,46 @@ import HowSafaraWorks from './components/video/HowSafaraWorks';
 import { DestinationProvider } from './components/destinations/DestinationContext';
 import DestinationVideoModal from './components/destinations/DestinationVideoModal';
 import AuthDialog from './components/auth/AuthDialog';
+import { appLinks } from './config/appLinks';
 
 function App() {
   const [authMode, setAuthMode] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
   const closeAuth = useCallback(() => setAuthMode(null), []);
 
   useEffect(() => {
-    const requestedMode = new URLSearchParams(window.location.search).get('auth');
-    if (requestedMode === 'login' || requestedMode === 'register') {
-      setAuthMode(requestedMode);
-      window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
+    let active = true;
+    fetch(`${appLinks.authApi}/api/auth/session`, { credentials: 'include', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (active && payload?.user) {
+          setCurrentUser(payload.user);
+        } else if (active) {
+          const requestedMode = new URLSearchParams(window.location.search).get('auth');
+          if (requestedMode === 'login' || requestedMode === 'register') {
+            setAuthMode(requestedMode);
+          }
+        }
+        if (window.location.search.includes('auth=')) {
+          window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await fetch(`${appLinks.authApi}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+    } finally {
+      setCurrentUser(null);
     }
   }, []);
 
   return (
     <DestinationProvider>
       <div className="app-container">
-        <Navbar onOpenAuth={setAuthMode} />
+        <Navbar onOpenAuth={setAuthMode} user={currentUser} onSignOut={handleSignOut} />
         <ParallaxExperience />
         <main id="main-content">
           <DestinationRegions />

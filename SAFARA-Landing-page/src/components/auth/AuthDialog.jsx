@@ -8,6 +8,8 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
   const [form, setForm] = useState(emptyForm);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [googleOpen, setGoogleOpen] = useState(false);
+  const [googleForm, setGoogleForm] = useState({ name: 'Ayush Dubey', email: '' });
 
   useEffect(() => {
     if (!mode) return undefined;
@@ -73,6 +75,30 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
     }
   };
 
+  const submitGoogle = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setStatus({ type: '', message: '' });
+    try {
+      const response = await fetch(`${appLinks.authApi}/api/auth/google`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: googleForm.name,
+          email: googleForm.email,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Google sign-in failed.');
+      window.location.assign(appLinks.dashboard);
+    } catch (error) {
+      setStatus({ type: 'error', message: error.message || 'Unable to sign in with Google.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="auth-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -80,7 +106,74 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
         <div className="auth-mark"><ShieldCheck size={27} /></div>
         <p className="auth-eyebrow">Secure SAFARA access</p>
         <h2 id="auth-title">{isRegister ? 'Create your account' : 'Welcome back'}</h2>
-        <p className="auth-intro">{isRegister ? 'Register once, then sign in to access your protected dashboard.' : 'Sign in to continue to your SAFARA dashboard.'}</p>
+        <p className="auth-intro">{isRegister ? 'Register once, then sign in to access your protected dashboard.' : 'Sign in once — your session stays active across all SAFARA pages.'}</p>
+
+        <button
+          type="button"
+          onClick={() => {
+            setGoogleOpen((v) => !v);
+            setStatus({ type: '', message: '' });
+          }}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            padding: '11px 16px',
+            borderRadius: 12,
+            border: '1px solid #cbd5e1',
+            background: '#ffffff',
+            color: '#0f172a',
+            fontWeight: 700,
+            fontSize: 14,
+            cursor: 'pointer',
+            marginBottom: 12,
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        {googleOpen && (
+          <form className="auth-form" onSubmit={submitGoogle} style={{ marginBottom: 14, padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <label>
+              <span>Google Name</span>
+              <input
+                value={googleForm.name}
+                onChange={(e) => setGoogleForm((p) => ({ ...p, name: e.target.value }))}
+                placeholder="Your full name"
+                required
+              />
+            </label>
+            <label>
+              <span>Google Email (Gmail)</span>
+              <input
+                type="email"
+                value={googleForm.email}
+                onChange={(e) => setGoogleForm((p) => ({ ...p, email: e.target.value }))}
+                placeholder="you@gmail.com"
+                required
+                autoFocus
+              />
+            </label>
+            {status.message && <p className={`auth-status auth-status--${status.type}`} role="status">{status.message}</p>}
+            <button className="auth-submit" type="submit" disabled={submitting}>
+              {submitting ? 'Signing in with Google…' : 'Sign In with Google Account'}
+            </button>
+          </form>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 12px', color: '#64748b', fontSize: 12 }}>
+          <span style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+          <span>or use email &amp; password</span>
+          <span style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+        </div>
 
         <form className="auth-form" onSubmit={submit}>
           {isRegister && <label><span>Full name</span><input name="name" value={form.name} onChange={updateField} autoComplete="name" minLength={2} maxLength={80} required autoFocus /></label>}
