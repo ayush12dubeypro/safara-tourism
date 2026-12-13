@@ -6,13 +6,23 @@ const catalogs = { stations, airports, cities };
 
 function cloneWithSearchDates(items, query) {
   const date = query.get('date') || query.get('departureDate') || query.get('checkIn');
+  const fromCode = query.get('from');
+  const fromName = query.get('fromName');
+  const toCode = query.get('to');
+  const toName = query.get('toName');
+  const cityCode = query.get('city');
+  const cityName = query.get('cityName');
+
   return items.map((item) => {
     const copy = structuredClone(item);
     if (date && copy.departure) copy.departure.date = date;
     if (date && copy.arrival && copy.arrival.date < date) copy.arrival.date = addDaysISO(date, 1);
-    if (query.get('from') && copy.origin) copy.origin.code = query.get('from');
-    if (query.get('to') && copy.destination) copy.destination.code = query.get('to');
-    if (query.get('city') && copy.location) copy.location.code = query.get('city');
+    if (fromCode && copy.origin) copy.origin.code = fromCode;
+    if (fromName && copy.origin) copy.origin.name = fromName;
+    if (toCode && copy.destination) copy.destination.code = toCode;
+    if (toName && copy.destination) copy.destination.name = toName;
+    if (cityCode && copy.location) copy.location.code = cityCode;
+    if (cityName && copy.location) copy.location.name = cityName;
     return copy;
   });
 }
