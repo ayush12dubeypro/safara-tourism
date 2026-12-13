@@ -153,7 +153,7 @@ function Header() {
   );
 }
 
-function Hero() {
+function Hero({ locationLabel }: { locationLabel: string }) {
   return (
     <section className="travel-hero" aria-labelledby="hero-title">
       <div className="hero-copy">
@@ -162,7 +162,7 @@ function Hero() {
         <p>Plan smarter journeys with<br />real-time safety intelligence.</p>
         <Link className="button button-primary hero-button" href={appLinks.smartPlanningPlanner}>Plan New Trip <ChevronRight size={17} /></Link>
       </div>
-      <div className="hero-location"><MapPin size={14} /> Manali, Himachal Pradesh</div>
+      <div className="hero-location"><MapPin size={14} /> {locationLabel}</div>
     </section>
   );
 }
@@ -172,11 +172,11 @@ const safetyMetrics = [
   { value: "5", label: "Trusted Contacts", tone: "blue" }, { value: "12", label: "Safe Places", tone: "purple" },
 ];
 
-function SafetyStatus() {
+function SafetyStatus({ locationLabel }: { locationLabel: string }) {
   return (
     <section className="panel safety-panel">
       <div className="panel-heading"><h3>Safety Status</h3><span className="live-dot">LIVE</span></div>
-      <div className="safe-state"><div className="safe-shield"><ShieldCheck size={39} /></div><div><strong>Safe</strong><p><MapPin size={13} /> Manali, Himachal Pradesh</p></div></div>
+      <div className="safe-state"><div className="safe-shield"><ShieldCheck size={39} /></div><div><strong>Safe</strong><p><MapPin size={13} /> {locationLabel}</p></div></div>
       <div className="metric-grid">{safetyMetrics.map((metric) => <div className={`metric-card metric-card--${metric.tone}`} key={metric.label}><span>{metric.value}</span><small>{metric.label}</small></div>)}</div>
     </section>
   );
@@ -194,58 +194,99 @@ function CurrentTrip() {
 }
 
 const WEATHER_CITIES = [
-  { name: "Manali", lat: 32.2432, lon: 77.1892, label: "32.2432° N, 77.1892° E" },
-  { name: "Goa", lat: 15.2993, lon: 74.124, label: "15.2993° N, 74.1240° E" },
-  { name: "Mumbai", lat: 19.076, lon: 72.8777, label: "19.0760° N, 72.8777° E" },
-  { name: "Jaipur", lat: 26.9124, lon: 75.7873, label: "26.9124° N, 75.7873° E" },
-  { name: "Delhi", lat: 28.6139, lon: 77.209, label: "28.6139° N, 77.2090° E" },
+  { name: "Mumbai", full: "Mumbai, Maharashtra", lat: 19.076, lon: 72.8777 },
+  { name: "Goa", full: "Goa, India", lat: 15.2993, lon: 74.124 },
+  { name: "Delhi", full: "New Delhi, Delhi", lat: 28.6139, lon: 77.209 },
+  { name: "Jaipur", full: "Jaipur, Rajasthan", lat: 26.9124, lon: 75.7873 },
+  { name: "Manali", full: "Manali, Himachal Pradesh", lat: 32.2432, lon: 77.1892 },
+  { name: "Bengaluru", full: "Bengaluru, Karnataka", lat: 12.9716, lon: 77.5946 },
+  { name: "Kolkata", full: "Kolkata, West Bengal", lat: 22.5726, lon: 88.3639 },
+  { name: "Chennai", full: "Chennai, Tamil Nadu", lat: 13.0827, lon: 80.2707 },
 ];
 
-function Weather() {
-  const [cityName, setCityName] = useState("Manali");
+interface ActiveLocation {
+  name: string;
+  full: string;
+  lat: number;
+  lon: number;
+  source: "gps" | "selected";
+}
+
+function Weather({
+  activeLoc,
+  onSelectCity,
+  onDetectGps,
+  gpsStatus,
+}: {
+  activeLoc: ActiveLocation;
+  onSelectCity: (cityName: string) => void;
+  onDetectGps: () => void;
+  gpsStatus: string;
+}) {
   const [live, setLive] = useState<{ temp: number | string; humidity: number | string; wind: number | string; condition: string }>({
-    temp: 18,
-    humidity: 62,
-    wind: 8,
+    temp: "—",
+    humidity: "—",
+    wind: "—",
     condition: "Loading live...",
   });
-  const city = WEATHER_CITIES.find((c) => c.name === cityName) || WEATHER_CITIES[0];
   const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
   useEffect(() => {
     let active = true;
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=Asia/Kolkata`)
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${activeLoc.lat}&longitude=${activeLoc.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&timezone=Asia/Kolkata`)
       .then((res) => res.json())
       .then((data) => {
         if (!active || !data?.current) return;
         const rain = Number(data.current.precipitation || 0);
         setLive({
-          temp: Math.round(Number(data.current.temperature_2m ?? 18)),
+          temp: Math.round(Number(data.current.temperature_2m ?? 26)),
           humidity: Math.round(Number(data.current.relative_humidity_2m ?? 60)),
           wind: Math.round(Number(data.current.wind_speed_10m ?? 8)),
-          condition: rain > 0 ? "Light Rain · Live" : "Clear / Mild · Live",
+          condition: `${rain > 0 ? "Light Rain" : "Clear / Mild"} · ${activeLoc.source === "gps" ? "Live GPS" : "Live"}`,
         });
       })
       .catch(() => {
-        if (active) setLive((prev) => ({ ...prev, condition: "Cached Conditions" }));
+        if (active) setLive((prev) => ({ ...prev, condition: "Weather unavailable" }));
       });
     return () => { active = false; };
-  }, [city.lat, city.lon]);
+  }, [activeLoc.lat, activeLoc.lon, activeLoc.source]);
 
   return (
     <section className="panel weather-panel">
       <div className="weather-top">
         <div>
-          <select aria-label="Weather city" value={cityName} onChange={(e) => setCityName(e.target.value)} style={{ fontWeight: 700, fontSize: 18, background: "transparent", border: 0, cursor: "pointer" }}>
+          <select
+            aria-label="Weather city"
+            value={activeLoc.source === "gps" ? "__gps__" : activeLoc.name}
+            onChange={(e) => {
+              if (e.target.value !== "__gps__") onSelectCity(e.target.value);
+            }}
+            style={{ fontWeight: 700, fontSize: 18, background: "transparent", border: 0, cursor: "pointer" }}
+          >
+            {activeLoc.source === "gps" && (
+              <option value="__gps__" style={{ color: "#0f172a" }}>{activeLoc.name} (GPS)</option>
+            )}
             {WEATHER_CITIES.map((c) => <option key={c.name} value={c.name} style={{ color: "#0f172a" }}>{c.name}</option>)}
           </select>
           <p>{todayLabel}</p>
         </div>
         <CloudSun size={49} />
       </div>
-      <div className="weather-temp">{live.temp}<span>°C</span></div><p className="weather-condition">{live.condition}</p>
+      <div className="weather-temp">{live.temp}<span>°C</span></div>
+      <p className="weather-condition">{live.condition}</p>
       <div className="weather-details"><span><strong>{live.humidity}%</strong> Humidity</span><span><strong>{live.wind} km/h</strong> Wind</span></div>
-      <div className="weather-coordinates"><MapPin size={14} /> {city.label}</div>
+      <div className="weather-coordinates" style={{ justifyContent: "space-between", width: "100%" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <MapPin size={14} /> {activeLoc.lat.toFixed(4)}° N, {activeLoc.lon.toFixed(4)}° E
+        </span>
+        <button
+          type="button"
+          onClick={onDetectGps}
+          style={{ border: "1px solid currentColor", borderRadius: 999, padding: "2px 8px", fontSize: 11, background: "transparent", color: "inherit", cursor: "pointer" }}
+        >
+          {gpsStatus || "Use GPS"}
+        </button>
+      </div>
     </section>
   );
 }
@@ -323,12 +364,69 @@ function ChatAssistant() {
 }
 
 export default function SafaraDashboard() {
+  const [activeLoc, setActiveLoc] = useState<ActiveLocation>({
+    ...WEATHER_CITIES[0],
+    source: "selected",
+  });
+  const [gpsStatus, setGpsStatus] = useState("Use GPS");
+
+  const detectGpsLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatus("No GPS");
+      return;
+    }
+    setGpsStatus("Locating...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        setActiveLoc({ name: "My Location", full: `${lat.toFixed(2)}° N, ${lon.toFixed(2)}° E`, lat, lon, source: "gps" });
+        setGpsStatus("GPS Live");
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`)
+          .then((res) => res.json())
+          .then((data) => {
+            const addr = data?.address || {};
+            const city = addr.city || addr.town || addr.village || addr.state_district || "My Location";
+            const state = addr.state || "";
+            setActiveLoc({ name: city, full: state ? `${city}, ${state}` : city, lat, lon, source: "gps" });
+          })
+          .catch(() => { /* keep coordinate label */ });
+      },
+      () => {
+        setGpsStatus("Pick City");
+      },
+      { timeout: 6000 },
+    );
+  };
+
+  useEffect(() => {
+    detectGpsLocation();
+  }, []);
+
+  const handleSelectCity = (cityName: string) => {
+    const found = WEATHER_CITIES.find((c) => c.name === cityName);
+    if (found) {
+      setActiveLoc({ ...found, source: "selected" });
+      setGpsStatus("Use GPS");
+    }
+  };
+
   return (
     <SidebarProvider style={{ "--sidebar-width": "236px" } as CSSProperties}>
       <SafaraSidebar />
       <SidebarInset className="dashboard-shell">
         <Header />
-        <main className="dashboard-main"><Hero /><div className="overview-grid"><SafetyStatus /><CurrentTrip /><Weather /></div><QuickActions /><div className="bottom-grid"><TravelStats /><RecentAlerts /></div><footer className="dashboard-footer"><span>© 2026 SAFARA. Travel informed. Travel safe.</span><span><Link href="/profile">Privacy</Link><Link href="/dashboard?view=help">Help Center</Link></span></footer></main>
+        <main className="dashboard-main">
+          <Hero locationLabel={activeLoc.full} />
+          <div className="overview-grid">
+            <SafetyStatus locationLabel={activeLoc.full} />
+            <CurrentTrip />
+            <Weather activeLoc={activeLoc} onSelectCity={handleSelectCity} onDetectGps={detectGpsLocation} gpsStatus={gpsStatus} />
+          </div>
+          <QuickActions />
+          <div className="bottom-grid"><TravelStats /><RecentAlerts /></div>
+          <footer className="dashboard-footer"><span>© 2026 SAFARA. Travel informed. Travel safe.</span><span><Link href="/profile">Privacy</Link><Link href="/dashboard?view=help">Help Center</Link></span></footer>
+        </main>
         <ChatAssistant />
       </SidebarInset>
     </SidebarProvider>
