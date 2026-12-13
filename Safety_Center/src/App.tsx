@@ -113,19 +113,21 @@ export default function App() {
   if (shareToken) return <PublicShareViewer token={shareToken} />;
   if (verificationToken) return <ContactVerificationPage token={verificationToken} />;
   return <div className="app-shell">
-    <header className="topbar" style={{ flexWrap: 'nowrap', gap: 12 }}>
-      <div className="brand">
-        <a href={(import.meta.env.VITE_LANDING_URL || 'http://localhost:5173').replace(/\/+$/, '')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
-          <Shield className="brand-mark" /><span>SAFARA</span>
-        </a>
+    <header className="topbar">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="brand">
+          <a href={(import.meta.env.VITE_LANDING_URL || 'http://localhost:5173').replace(/\/+$/, '')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
+            <Shield className="brand-mark" /><span>SAFARA</span>
+          </a>
+        </div>
+        <nav aria-label="SAFARA platform navigation" style={{ display: 'flex', flexWrap: 'nowrap', gap: 6, alignItems: 'center' }}>
+          <a href={(import.meta.env.VITE_LANDING_URL || 'http://localhost:5173').replace(/\/+$/, '')} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Landing</a>
+          <a href={`${(import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5178').replace(/\/+$/, '')}/dashboard`} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Dashboard</a>
+          <a href={(import.meta.env.VITE_SMART_PLANNING_URL || 'http://localhost:5174').replace(/\/+$/, '')} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Plan Trip</a>
+          <a href={`${(import.meta.env.VITE_TRAVEL_COMMUNITY_URL || 'http://localhost:5177').replace(/\/+$/, '')}/community`} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Community</a>
+        </nav>
       </div>
-      <nav aria-label="SAFARA platform navigation" style={{ display: 'flex', flexWrap: 'nowrap', gap: 6, alignItems: 'center' }}>
-        <a href={(import.meta.env.VITE_LANDING_URL || 'http://localhost:5173').replace(/\/+$/, '')} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Landing</a>
-        <a href={`${(import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5178').replace(/\/+$/, '')}/dashboard`} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Dashboard</a>
-        <a href={(import.meta.env.VITE_SMART_PLANNING_URL || 'http://localhost:5174').replace(/\/+$/, '')} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Plan Trip</a>
-        <a href={`${(import.meta.env.VITE_TRAVEL_COMMUNITY_URL || 'http://localhost:5177').replace(/\/+$/, '')}/community`} style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 600, color: '#0f172a', textDecoration: 'none', background: '#fff', whiteSpace: 'nowrap' }}>Community</a>
-      </nav>
-      <h1 style={{ fontSize: 16, whiteSpace: 'nowrap', margin: 0 }}>Safety Center</h1>
+      <h1>Safety Center</h1>
       <button className="profile-button" aria-label="Open profile"><UserCircle2 /><span className="chevron">⌄</span></button>
     </header>
 
