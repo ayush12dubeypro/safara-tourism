@@ -36,12 +36,20 @@ const ResultsPage = ({ type }) => {
   const [checkoutError, setCheckoutError] = useState('');
   const [comparisons, setComparisons] = useState([]);
   const compareMode = new URLSearchParams(location.search).get('compare') === '1';
-  const travellers = type === 'hotels'
+  const adults = type === 'hotels'
     ? Math.max(1, Math.min(6, Number(params.rooms || 1)))
-    : Math.max(1, Math.min(9, Number(params.travellers || 1)));
+    : Math.max(1, Math.min(9, Number(params.adults || params.travellers || 1)));
+  const children = type === 'hotels'
+    ? 0
+    : Math.max(0, Math.min(6, Number(params.children || 0)));
+  const travellers = adults + children;
+  const fareMultiplier = type === 'hotels' ? adults : adults + children * 0.5;
+  const paxSummary = type === 'hotels'
+    ? `${adults} room${adults > 1 ? 's' : ''}`
+    : `${adults} Adult${adults > 1 ? 's' : ''}${children > 0 ? ` + ${children} Child (50% fare)` : ''}`;
   const scaleFare = (fareObj) => {
     if (!fareObj || typeof fareObj.amount !== 'number') return fareObj;
-    return { ...fareObj, amount: Math.round(fareObj.amount * travellers) };
+    return { ...fareObj, amount: Math.round(fareObj.amount * fareMultiplier) };
   };
   const Icon = iconByType[type];
 
@@ -100,8 +108,8 @@ const ResultsPage = ({ type }) => {
   };
 
   const routeSummary = type === 'hotels'
-    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn || 'Flexible'} to ${params.checkOut || 'Checkout'} · ${travellers} room${travellers > 1 ? 's' : ''}`
-    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate || 'Upcoming Journey'} · ${travellers} passenger${travellers > 1 ? 's' : ''}`;
+    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn || 'Flexible'} to ${params.checkOut || 'Checkout'} · ${paxSummary}`
+    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate || 'Upcoming Journey'} · ${paxSummary}`;
 
   const renderTiming = (item) => item.departure && (
     <div className="flex items-center justify-between mb-5 min-w-0">
@@ -155,7 +163,15 @@ const ResultsPage = ({ type }) => {
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-bold text-lg text-gray-900">{title}</h3>
                   {item.trainNumber && (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">#{item.trainNumber}</span>
+                    <>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">#{item.trainNumber}</span>
+                      <Link
+                        to={`/train-status?train=${encodeURIComponent(item.trainNumber)}`}
+                        className="rounded-md bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                      >
+                        Live Running Status →
+                      </Link>
+                    </>
                   )}
                 </div>
                 <p className="text-sm text-gray-500 mt-0.5">
@@ -210,9 +226,14 @@ const ResultsPage = ({ type }) => {
           <div className="flex lg:flex-col items-center lg:items-end justify-between gap-2 shrink-0 lg:min-w-[155px]">
             <div className="text-left lg:text-right">
               <div className="text-[11px] font-semibold text-gray-500 uppercase">
-                {travellers > 1 ? `Total (${travellers} pax)` : 'Starting from'}
+                {travellers > 1 ? `Total (${paxSummary})` : 'Starting from'}
               </div>
               <div className="text-2xl font-black text-gray-900">{formatCurrency(price)}</div>
+              {rawPrice?.amount > 0 && children > 0 && type !== 'hotels' && (
+                <div className="text-[10px] font-semibold text-emerald-700">
+                  Adult ₹{Math.round(rawPrice.amount)} · Child ₹{Math.round(rawPrice.amount * 0.5)}
+                </div>
+              )}
             </div>
             <button type="button" onClick={() => handleSelect(selectionFor(type, item, price))} className="bg-[#0055FF] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-blue-700 h-max focus:outline-none focus:ring-2 focus:ring-blue-500 whitespace-nowrap">
               {providerMeta.live ? 'Continue to payment' : type === 'hotels' ? 'Book on SAFARA' : 'Book & Pay'}
@@ -276,7 +297,7 @@ const ResultsPage = ({ type }) => {
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {comparisons.map((partner) => {
-                  const totalPartnerInr = Math.round(partner.estimatedInr * travellers);
+                  const totalPartnerInr = Math.round(partner.estimatedInr * fareMultiplier);
                   return (
                   <div
                     key={partner.id}

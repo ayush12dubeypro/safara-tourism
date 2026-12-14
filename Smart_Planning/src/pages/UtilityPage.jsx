@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Train, Utensils } from 'lucide-react';
 import { CrossAppNav } from '../components/Header';
 import { OFFICIAL_PROVIDERS } from '../config/providers';
@@ -30,8 +30,10 @@ const METRO_CITIES = [
 ];
 
 const UtilityPage = ({ kind }) => {
+  const location = useLocation();
   const config = content[kind] || content['/help'];
-  const [value, setValue] = useState(kind === '/seat-availability' ? 'MMCT to NDLS' : '');
+  const initialTrain = kind === '/train-status' ? (new URLSearchParams(location.search).get('train') || '') : '';
+  const [value, setValue] = useState(initialTrain || (kind === '/seat-availability' ? 'MMCT to NDLS' : ''));
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [liveResult, setLiveResult] = useState(null);
@@ -42,15 +44,17 @@ const UtilityPage = ({ kind }) => {
   const [checkoutItem, setCheckoutItem] = useState(null);
   const valid = config.pattern.test(value.trim());
 
-  const handleCheck = async () => {
+  const runCheck = useCallback(async (overrideVal) => {
+    const queryText = (overrideVal ?? value).trim();
+    const isOk = config.pattern.test(queryText);
     setSubmitted(true);
     setLiveResult(null);
     setAvailTrains([]);
-    if (!valid) return;
+    if (!isOk) return;
     if (kind === '/seat-availability') {
       setLoading(true);
       try {
-        const parts = value.trim().toUpperCase().split(/\s+TO\s+|\s*->\s*|\s+/);
+        const parts = queryText.toUpperCase().split(/\s+TO\s+|\s*->\s*|\s+/);
         const from = (parts[0] && parts[0].length <= 5 ? parts[0] : 'MMCT');
         const to = (parts[1] && parts[1].length <= 5 ? parts[1] : 'NDLS');
         const res = await fetch(`/api/trains/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
@@ -68,8 +72,8 @@ const UtilityPage = ({ kind }) => {
     setLoading(true);
     try {
       const endpoint = kind === '/pnr-status'
-        ? `/api/pnr/status?pnr=${encodeURIComponent(value.trim())}`
-        : `/api/trains/running-status?train=${encodeURIComponent(value.trim())}`;
+        ? `/api/pnr/status?pnr=${encodeURIComponent(queryText)}`
+        : `/api/trains/running-status?train=${encodeURIComponent(queryText)}`;
       const res = await fetch(endpoint);
       const json = await res.json();
       setLiveResult(json);
@@ -78,7 +82,15 @@ const UtilityPage = ({ kind }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [config.pattern, kind, value]);
+
+  const handleCheck = () => void runCheck();
+
+  useEffect(() => {
+    if (kind === '/train-status' && initialTrain) {
+      void runCheck(initialTrain);
+    }
+  }, [kind, initialTrain, runCheck]);
 
   const mealTotalInr = TRAIN_MEALS.reduce((sum, m) => sum + (foodCounts[m.id] || 0) * m.price, 0);
   const activeMetro = METRO_CITIES.find((c) => c.id === metroCity) || METRO_CITIES[0];
@@ -131,7 +143,13 @@ const UtilityPage = ({ kind }) => {
           )}
 
           <label htmlFor="utility-input" className="block text-sm font-bold text-gray-700 mb-2">{config.label}</label>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <form
+            className="flex flex-col sm:flex-row gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (kind !== '/metro-ticket') handleCheck();
+            }}
+          >
             <input
               id="utility-input"
               value={value}
@@ -158,18 +176,18 @@ const UtilityPage = ({ kind }) => {
                 Book Metro (₹{metroTotalInr})
               </button>
             ) : (
-              <button type="button" onClick={() => void handleCheck()} disabled={loading} className="rounded-full bg-[#0055FF] text-white px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-60">
+              <button type="submit" disabled={loading} className="rounded-full bg-[#0055FF] text-white px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-60">
                 {loading ? 'Checking...' : kind === '/order-food' ? 'Browse Meals' : 'Check'}
               </button>
             )}
-          </div>
+          </form>
           {submitted && !valid && <p className="text-red-600 text-sm font-semibold mt-3">{config.error}</p>}
 
           {['/train-status', '/seat-availability', '/order-food', '/metro-ticket'].includes(kind) && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-gray-500">Quick suggestions:</span>
               {(kind === '/train-status'
-                ? ['12951 Tejas Raj', '12953 August Kranti', '12979 Jaipur SF']
+                ? ['12951 Tejas Raj', '12953 August Kranti', '12904 Golden Temple', '12979 Jaipur SF']
                 : kind === '/seat-availability'
                   ? ['MMCT to NDLS', 'BDTS to JWB', 'CSMT to PUNE']
                   : kind === '/order-food'
@@ -179,7 +197,12 @@ const UtilityPage = ({ kind }) => {
                 <button
                   key={chip}
                   type="button"
-                  onClick={() => setValue(chip)}
+                  onClick={() => {
+                    setValue(chip);
+                    if (kind === '/train-status' || kind === '/seat-availability') {
+                      void runCheck(chip);
+                    }
+                  }}
                   className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-semibold text-gray-700 hover:bg-blue-50 hover:border-blue-300"
                 >
                   {chip}

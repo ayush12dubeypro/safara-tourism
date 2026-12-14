@@ -171,13 +171,45 @@ export async function checkLiveRunningStatus(trainQuery, date = '') {
     throw new Error('Enter a valid 4- or 5-digit train number (e.g., 12951).');
   }
   const qs = date ? `?date=${encodeURIComponent(date)}` : '';
-  const payload = await fetchIrctcDev(`/live/${encodeURIComponent(trainNo)}${qs}`);
-  return {
-    live: true,
-    source: 'irctc.dev',
-    data: payload.data,
-    message: `Live running status loaded from irctc.dev for train #${trainNo}.`,
-  };
+  try {
+    const payload = await fetchIrctcDev(`/live/${encodeURIComponent(trainNo)}${qs}`);
+    return {
+      live: true,
+      source: 'irctc.dev',
+      data: payload.data,
+      message: `Live running status loaded from irctc.dev for train #${trainNo}.`,
+    };
+  } catch (liveErr) {
+    // Fallback to train schedule from irctc.dev if the train does not run on today's weekday
+    try {
+      const schedPayload = await fetchIrctcDev(`/trains/${encodeURIComponent(trainNo)}`);
+      const sched = schedPayload.data || {};
+      const stops = Array.isArray(sched.stations)
+        ? sched.stations.map((st) => ({
+            stationName: `${st.name || st.stationName || st.code} (${st.code || ''})`,
+            arrives: st.arrival || st.arrives || '—',
+            departs: st.departure || st.departs || '—',
+            delayStr: 'Scheduled',
+            status: 'scheduled',
+          }))
+        : [];
+      return {
+        live: true,
+        source: 'irctc.dev',
+        data: {
+          trainNumber: sched.trainNo || trainNo,
+          trainName: sched.trainName || `Train #${trainNo}`,
+          currentLocation: `${sched.originCode || 'Origin'} → ${sched.destinationCode || 'Destination'}`,
+          locationStatus: 'Not running live today · Schedule loaded for',
+          currentDelayStr: `Runs: ${(sched.runningDays || []).join(', ') || 'Check days'}`,
+          stops,
+        },
+        message: liveErr instanceof Error ? `${liveErr.message} Showing full irctc.dev schedule.` : 'Showing irctc.dev schedule.',
+      };
+    } catch {
+      throw liveErr;
+    }
+  }
 }
 
 export async function checkLivePnrStatus(pnr) {

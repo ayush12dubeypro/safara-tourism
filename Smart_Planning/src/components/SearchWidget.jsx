@@ -10,9 +10,9 @@ import { buildResultUrl, validateSearch } from '../utils/search';
 const today = todayISO();
 
 const defaultState = {
-  Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN', travellers: 1 },
-  Flights: { from: airports[0], to: airports[1], departureDate: today, returnDate: addDaysISO(today, 3), tripType: 'oneway', travellers: 1, cabin: 'Economy' },
-  Bus: { from: cities[0], to: cities[2], date: today, travellers: 1 },
+  Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN', adults: 1, children: 0 },
+  Flights: { from: airports[0], to: airports[1], departureDate: today, returnDate: addDaysISO(today, 3), tripType: 'oneway', adults: 1, children: 0, cabin: 'Economy' },
+  Bus: { from: cities[0], to: cities[2], date: today, adults: 1, children: 0 },
   Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
 };
 
@@ -103,7 +103,9 @@ const SearchWidget = ({ activeMode }) => {
       quota: values.quota,
       tripType: values.tripType,
       returnDate: values.returnDate,
-      travellers: values.travellers,
+      adults: Number(values.adults || values.travellers || 1),
+      children: Number(values.children || 0),
+      travellers: Number(values.adults || values.travellers || 1) + Number(values.children || 0),
     };
   }, [activeMode, values]);
 
@@ -162,25 +164,37 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
       {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-4 h-4" />} label="Pax, class & quota" widthClass="w-full lg:w-[205px] shrink-0">
-        <div className="flex items-center gap-1.5">
+      <FieldShell icon={<User className="w-4 h-4" />} label="Adult, Child (50%) & Quota" widthClass="w-full lg:w-[250px] shrink-0">
+        <div className="flex items-center gap-1">
           <select
-            aria-label="Train passengers"
-            value={values.travellers || 1}
-            onChange={(event) => update({ travellers: Number(event.target.value) })}
-            className="bg-transparent font-bold text-sm outline-none"
+            aria-label="Adult passengers"
+            value={values.adults || 1}
+            onChange={(event) => update({ adults: Number(event.target.value) })}
+            className="bg-transparent font-bold text-xs outline-none"
           >
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <option key={n} value={n}>{n} Pax</option>
+              <option key={n} value={n}>{n} Adult{n > 1 ? 's' : ''}</option>
             ))}
           </select>
-          <select aria-label="Train class" value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+          <select
+            aria-label="Child passengers (50% fare)"
+            value={values.children || 0}
+            onChange={(event) => update({ children: Number(event.target.value) })}
+            className="bg-transparent font-bold text-xs outline-none"
+            title="Child rate (5-11 yrs: 50% off adult fare)"
+          >
+            {[0, 1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>{n} Child</option>
+            ))}
+          </select>
+          <select aria-label="Train class" value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-xs outline-none">
             {['SL', '3A', '2A', '1A', 'CC', 'EC'].map((item) => <option key={item}>{item}</option>)}
           </select>
-          <select aria-label="Train quota" value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+          <select aria-label="Train quota" value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-xs outline-none">
             <option value="GN">General</option>
             <option value="TQ">Tatkal</option>
             <option value="LD">Ladies</option>
+            <option value="SS">Sr. Citizen</option>
           </select>
         </div>
       </FieldShell>
@@ -194,10 +208,15 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="flight-to" label="To" kind="airports" value={values.to} onChange={(to) => update({ to })} icon={mapIcon} />
       {dateInput('flight-date', 'Departure date', values.departureDate, (departureDate) => update({ departureDate }), today)}
-      <FieldShell icon={<User className="w-5 h-5" />} label="Travellers & class">
-        <div className="flex gap-2">
-          <input type="number" min="1" max="9" value={values.travellers} onChange={(event) => update({ travellers: event.target.value })} className="w-12 bg-transparent font-bold text-sm outline-none" aria-label="Travellers" />
-          <select value={values.cabin} onChange={(event) => update({ cabin: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+      <FieldShell icon={<User className="w-5 h-5" />} label="Adult / Child & cabin">
+        <div className="flex items-center gap-1.5">
+          <select aria-label="Adult flight travellers" value={values.adults || 1} onChange={(event) => update({ adults: Number(event.target.value) })} className="bg-transparent font-bold text-xs outline-none">
+            {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} Ad</option>)}
+          </select>
+          <select aria-label="Child flight travellers" value={values.children || 0} onChange={(event) => update({ children: Number(event.target.value) })} className="bg-transparent font-bold text-xs outline-none">
+            {[0, 1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} Ch</option>)}
+          </select>
+          <select value={values.cabin} onChange={(event) => update({ cabin: event.target.value })} className="bg-transparent font-bold text-xs outline-none">
             <option>Economy</option>
             <option>Premium Economy</option>
             <option>Business</option>
@@ -214,17 +233,29 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="bus-to" label="To" kind="cities" value={values.to} onChange={(to) => update({ to })} icon={mapIcon} />
       {dateInput('bus-date', 'Date of journey', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-4 h-4" />} label="Passengers" widthClass="w-full lg:w-[130px] shrink-0">
-        <select
-          aria-label="Bus passengers"
-          value={values.travellers || 1}
-          onChange={(event) => update({ travellers: Number(event.target.value) })}
-          className="bg-transparent font-bold text-sm outline-none"
-        >
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <option key={n} value={n}>{n} {n === 1 ? 'Seat' : 'Seats'}</option>
-          ))}
-        </select>
+      <FieldShell icon={<User className="w-4 h-4" />} label="Adult & Child" widthClass="w-full lg:w-[155px] shrink-0">
+        <div className="flex items-center gap-1.5">
+          <select
+            aria-label="Adult bus passengers"
+            value={values.adults || 1}
+            onChange={(event) => update({ adults: Number(event.target.value) })}
+            className="bg-transparent font-bold text-xs outline-none"
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>{n} Ad</option>
+            ))}
+          </select>
+          <select
+            aria-label="Child bus passengers"
+            value={values.children || 0}
+            onChange={(event) => update({ children: Number(event.target.value) })}
+            className="bg-transparent font-bold text-xs outline-none"
+          >
+            {[0, 1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>{n} Ch</option>
+            ))}
+          </select>
+        </div>
       </FieldShell>
       {searchButton}
     </>
