@@ -21,45 +21,84 @@ const setGlobalMuted = (muted: boolean) => {
 export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', audioUrl?: string, isActive = false) {
   const [isMuted, setIsMuted] = useState(globalMutedState);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ambientCtxRef = useRef<AudioContext | null>(null);
+
+  const stopAmbient = useCallback(() => {
+    if (ambientCtxRef.current) {
+      ambientCtxRef.current.close().catch(() => {});
+      ambientCtxRef.current = null;
+    }
+  }, []);
+
+  const startAmbientFallback = useCallback(() => {
+    if (typeof window === 'undefined' || ambientCtxRef.current) return;
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      ambientCtxRef.current = ctx;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.035;
+      gain.connect(ctx.destination);
+      [261.63, 329.63, 392.0].forEach((freq) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        osc.start();
+      });
+    } catch {
+      /* AudioContext unavailable */
+    }
+  }, []);
 
   useEffect(() => {
     const listener = (muted: boolean) => setIsMuted(muted);
     muteListeners.add(listener);
-    return () => { muteListeners.delete(listener); };
-  }, []);
+    return () => {
+      muteListeners.delete(listener);
+      stopAmbient();
+    };
+  }, [stopAmbient]);
 
   const toggleMute = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setGlobalMuted(!globalMutedState);
   }, []);
 
-  // Ensure audio element syncs with active state
+  // Ensure audio element syncs with active state, falling back to warm ambient chord if external MP3 fails
   useEffect(() => {
-    if (!audioRef.current || audioMode !== 'soundtrack') return;
-    
+    if (audioMode !== 'soundtrack') return;
     if (isActive && !isMuted) {
-      audioRef.current.play().catch(err => {
-        if (err.name !== 'AbortError') console.log('Audio play prevented', err);
-      });
+      if (audioRef.current) {
+        audioRef.current.play().catch(() => {
+          startAmbientFallback();
+        });
+      } else {
+        startAmbientFallback();
+      }
     } else {
-      audioRef.current.pause();
-      if (!isActive) {
+      audioRef.current?.pause();
+      stopAmbient();
+      if (!isActive && audioRef.current) {
         audioRef.current.currentTime = 0;
       }
     }
-  }, [isActive, isMuted, audioMode]);
+  }, [isActive, isMuted, audioMode, startAmbientFallback, stopAmbient]);
 
   const syncPlay = () => {
-    if (audioMode === 'soundtrack' && !isMuted && audioRef.current) {
-      audioRef.current.play().catch(e => {
-        if (e.name !== 'AbortError') console.log('Audio sync play prevented', e);
-      });
+    if (audioMode === 'soundtrack' && !isMuted) {
+      if (audioRef.current) {
+        audioRef.current.play().catch(() => startAmbientFallback());
+      } else {
+        startAmbientFallback();
+      }
     }
   };
 
   const syncPause = () => {
-    if (audioMode === 'soundtrack' && audioRef.current) {
-      audioRef.current.pause();
+    if (audioMode === 'soundtrack') {
+      audioRef.current?.pause();
+      stopAmbient();
     }
   };
 
@@ -69,6 +108,6 @@ export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', a
     audioRef,
     syncPlay,
     syncPause,
-    shouldRenderAudio: audioMode === 'soundtrack' && isActive // only render DOM node when active to save memory
+    shouldRenderAudio: audioMode === 'soundtrack' && isActive
   };
 }

@@ -19,6 +19,7 @@ const travelCommunityBaseUrl = trimTrailingSlashes(
 export const appLinks = {
   authApi: authApiBaseUrl,
   dashboard: `${dashboardBaseUrl}/dashboard`,
+  admin: `${dashboardBaseUrl}/admin`,
   profile: `${dashboardBaseUrl}/profile`,
   help: `${dashboardBaseUrl}/dashboard?view=help`,
   smartPlanning: smartPlanningBaseUrl,

@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { LogIn, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { appLinks } from '../../config/appLinks';
 
-const emptyForm = { name: '', email: '', password: '', confirmPassword: '' };
+const emptyForm = { name: '', email: '', phone: '', emergencyPhone: '', password: '', confirmPassword: '' };
 
 export default function AuthDialog({ mode, onClose, onModeChange }) {
   const [form, setForm] = useState(emptyForm);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [googleOpen, setGoogleOpen] = useState(false);
-  const [googleForm, setGoogleForm] = useState({ name: 'Ayush Dubey', email: '' });
+  const [googleForm, setGoogleForm] = useState({ name: 'Ayush Dubey', email: '', phone: '', emergencyPhone: '' });
 
   useEffect(() => {
     if (!mode) return undefined;
@@ -50,7 +50,13 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
     try {
       const endpoint = isRegister ? 'register' : 'login';
       const payload = isRegister
-        ? { name: form.name, email: form.email, password: form.password }
+        ? {
+            name: form.name,
+            email: form.email,
+            phone: form.phone,
+            emergencyPhone: form.emergencyPhone,
+            password: form.password,
+          }
         : { email: form.email, password: form.password };
       const response = await fetch(`${appLinks.authApi}/api/auth/${endpoint}`, {
         method: 'POST',
@@ -87,6 +93,8 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
         body: JSON.stringify({
           name: googleForm.name,
           email: googleForm.email,
+          phone: googleForm.phone,
+          emergencyPhone: googleForm.emergencyPhone,
         }),
       });
       const result = await response.json();
@@ -162,6 +170,28 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
                 autoFocus
               />
             </label>
+            <label>
+              <span>Phone number (for SMS &amp; live location alerts)</span>
+              <input
+                type="tel"
+                value={googleForm.phone}
+                onChange={(e) => setGoogleForm((p) => ({ ...p, phone: e.target.value }))}
+                placeholder="+91 98765 43210"
+                autoComplete="tel"
+                required
+              />
+            </label>
+            <label>
+              <span>Alternate Family / Friend Emergency Number (Required)</span>
+              <input
+                type="tel"
+                value={googleForm.emergencyPhone}
+                onChange={(e) => setGoogleForm((p) => ({ ...p, emergencyPhone: e.target.value }))}
+                placeholder="+91 98111 22334"
+                autoComplete="tel"
+                required
+              />
+            </label>
             {status.message && <p className={`auth-status auth-status--${status.type}`} role="status">{status.message}</p>}
             <button className="auth-submit" type="submit" disabled={submitting}>
               {submitting ? 'Signing in with Google…' : 'Sign In with Google Account'}
@@ -177,7 +207,9 @@ export default function AuthDialog({ mode, onClose, onModeChange }) {
 
         <form className="auth-form" onSubmit={submit}>
           {isRegister && <label><span>Full name</span><input name="name" value={form.name} onChange={updateField} autoComplete="name" minLength={2} maxLength={80} required autoFocus /></label>}
-          <label><span>Email address</span><input name="email" type="email" value={form.email} onChange={updateField} autoComplete="email" required autoFocus={!isRegister} /></label>
+          <label><span>{isRegister ? 'Email address' : 'Email or phone number'}</span><input name="email" type={isRegister ? 'email' : 'text'} value={form.email} onChange={updateField} autoComplete="email" placeholder={isRegister ? 'you@example.com' : 'you@example.com or +91 98765 43210'} required autoFocus={!isRegister} /></label>
+          {isRegister && <label><span>Phone number (for SMS &amp; live location alerts)</span><input name="phone" type="tel" value={form.phone} onChange={updateField} autoComplete="tel" placeholder="+91 98765 43210" required /></label>}
+          {isRegister && <label><span>Alternate Family / Friend Emergency Number (Required)</span><input name="emergencyPhone" type="tel" value={form.emergencyPhone} onChange={updateField} autoComplete="tel" placeholder="+91 98111 22334" required /></label>}
           <label><span>Password</span><input name="password" type="password" value={form.password} onChange={updateField} autoComplete={isRegister ? 'new-password' : 'current-password'} minLength={8} maxLength={128} required /></label>
           {isRegister && <label><span>Confirm password</span><input name="confirmPassword" type="password" value={form.confirmPassword} onChange={updateField} autoComplete="new-password" minLength={8} maxLength={128} required /></label>}
           {status.message && <p className={`auth-status auth-status--${status.type}`} role="status">{status.message}</p>}

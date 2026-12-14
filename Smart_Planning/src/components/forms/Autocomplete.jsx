@@ -26,15 +26,25 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
+    const timer = window.setTimeout(async () => {
       const collection = await collections[kind]();
-      if (!cancelled) {
-        setItems(searchLocations(collection, dirty ? query : ''));
+      const localMatches = searchLocations(collection, dirty ? query : '');
+      if (!cancelled) setItems(localMatches);
+      if (kind === 'stations' && dirty && query.trim().length >= 2) {
+        try {
+          const res = await fetch(`/api/locations?kind=stations&q=${encodeURIComponent(query.trim())}`);
+          const json = await res.json();
+          if (!cancelled && Array.isArray(json?.results) && json.results.length) {
+            setItems(json.results);
+          }
+        } catch {
+          /* keep local station matches */
+        }
       }
-    };
-    void load();
+    }, dirty ? 140 : 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [kind, query, dirty]);
 
@@ -57,16 +67,16 @@ const Autocomplete = ({ id, label, kind, value, onChange, icon, placeholder }) =
   };
 
   return (
-    <div ref={rootRef} className="relative flex-1 min-w-[190px]">
+    <div ref={rootRef} className="relative flex-1 min-w-[155px]">
       <label htmlFor={id} className="sr-only">{label}</label>
       <div
         onClick={() => {
           inputRef.current?.focus();
           setOpen(true);
         }}
-        className="flex items-center bg-[#f5f6f8] rounded-full px-5 py-3 w-full hover:bg-gray-200 transition-colors h-[72px] focus-within:ring-2 focus-within:ring-blue-500 cursor-text"
+        className="flex items-center bg-[#f5f6f8] rounded-full px-4 py-2.5 w-full hover:bg-gray-200 transition-colors h-[64px] focus-within:ring-2 focus-within:ring-blue-500 cursor-text"
       >
-        <div className="mr-3 text-gray-500 shrink-0">{icon || <Search className="w-5 h-5" />}</div>
+        <div className="mr-2.5 text-gray-500 shrink-0">{icon || <Search className="w-4 h-4" />}</div>
         <div className="flex flex-col flex-1 min-w-0">
           <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5">{label}</span>
           <input

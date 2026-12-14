@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import unicodedata
 from typing import Any, Literal, TypedDict
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
@@ -74,6 +75,34 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+_CHAT_BUCKETS: dict[str, list[float]] = {}
+_CHAT_RATE_WINDOW = 60.0
+_CHAT_RATE_LIMIT = 30
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+def _enforce_chat_rate_limit(http_request: Request) -> None:
+    forwarded = http_request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    ip = forwarded or (http_request.client.host if http_request.client else "local")
+    now = time.monotonic()
+    if len(_CHAT_BUCKETS) >= 5000:
+        expired = [k for k, ts in _CHAT_BUCKETS.items() if not any(t > now - _CHAT_RATE_WINDOW for t in ts)]
+        for k in expired:
+            _CHAT_BUCKETS.pop(k, None)
+    recent = [t for t in _CHAT_BUCKETS.get(ip, []) if t > now - _CHAT_RATE_WINDOW]
+    if len(recent) >= _CHAT_RATE_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute before retrying.")
+    recent.append(now)
+    _CHAT_BUCKETS[ip] = recent
 
 
 class ChatRequest(BaseModel):
@@ -695,7 +724,8 @@ async def health() -> dict[str, Any]:
 
 
 @app.post("/api/agent/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
+    _enforce_chat_rate_limit(http_request)
     final_state = await react_graph.ainvoke(
         {
             "message": request.message,

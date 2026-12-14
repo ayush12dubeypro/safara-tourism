@@ -31,6 +31,14 @@ function isSosVoiceCommand(text) {
   );
 }
 
+const CHAT_STORAGE_KEY = 'safara_ai_chat_history_v1';
+const DEFAULT_MESSAGES = [
+  {
+    role: 'assistant',
+    text: 'Namaste! I am SAFARA AI. Ask me about trains, flights, relaxed senior trips, or say "Help Help" for instant SOS.',
+  },
+];
+
 export default function SafaraAssistantWidget() {
   const [open, setOpen] = useState(false);
   const [seniorMode, setSeniorMode] = useState(true);
@@ -38,12 +46,23 @@ export default function SafaraAssistantWidget() {
   const [listening, setListening] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      text: 'Namaste! I am SAFARA AI. Ask me about trains, flights, relaxed senior trips, or say "Help Help" for instant SOS.',
-    },
-  ]);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_MESSAGES;
+    } catch {
+      return DEFAULT_MESSAGES;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-40)));
+    } catch {
+      /* storage quota fallback */
+    }
+  }, [messages]);
 
   const recognitionRef = useRef(null);
   const listeningRef = useRef(false);

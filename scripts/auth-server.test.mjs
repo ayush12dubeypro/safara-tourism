@@ -26,10 +26,12 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
   const registration = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Test Traveller', email: 'traveller@example.com', password: 'SafePass123!' }),
+    body: JSON.stringify({ name: 'Test Traveller', email: 'traveller@example.com', phone: '9876543210', password: 'SafePass123!' }),
   });
   assert.equal(registration.status, 201);
-  assert.equal((await registration.json()).user.name, 'Test Traveller');
+  const regJson = await registration.json();
+  assert.equal(regJson.user.name, 'Test Traveller');
+  assert.equal(regJson.user.phone, '+919876543210');
 
   const storedUsers = JSON.parse(await readFile(dataFile, 'utf8'));
   assert.equal(storedUsers.length, 1);
@@ -86,6 +88,42 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
     const persistedSession = await fetch(`http://127.0.0.1:${restartedPort}/api/auth/session`, { headers: { cookie } });
     assert.equal(persistedSession.status, 200);
     assert.equal((await persistedSession.json()).user.name, 'Test Traveller');
+
+    // Verify visitor beacon + separate owner/admin login & overview isolation
+    const unauthOverview = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/overview`, { headers: { cookie } });
+    assert.equal(unauthOverview.status, 401);
+
+    const visitRes = await fetch(`http://127.0.0.1:${restartedPort}/api/metrics/visit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: '/dashboard', visitorId: 'visitor-test-1' }),
+    });
+    assert.equal(visitRes.status, 201);
+    assert.equal((await visitRes.json()).totalVisits, 1);
+
+    const badAdmin = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@safara.app', password: 'wrong' }),
+    });
+    assert.equal(badAdmin.status, 401);
+
+    const adminLogin = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@safara.app', password: 'SafaraOwner@2026' }),
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminCookie = adminLogin.headers.get('set-cookie');
+    assert.match(adminCookie, /safara_admin_session=/);
+
+    const overviewRes = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/overview`, { headers: { cookie: adminCookie } });
+    assert.equal(overviewRes.status, 200);
+    const overview = await overviewRes.json();
+    assert.equal(overview.visitors.totalVisits, 1);
+    assert.equal(overview.customers.total, 2);
+    assert.equal(overview.customers.records[0].passwordHash, undefined);
+    assert.equal(overview.safety.sosTotal, 0);
   } finally {
     restartedServer.closeAllConnections?.();
     await new Promise((resolve) => restartedServer.close(resolve));

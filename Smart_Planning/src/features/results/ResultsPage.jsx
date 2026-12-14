@@ -93,8 +93,8 @@ const ResultsPage = ({ type }) => {
   };
 
   const routeSummary = type === 'hotels'
-    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn} to ${params.checkOut}`
-    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate}`;
+    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn || 'Flexible'} to ${params.checkOut || 'Checkout'}`
+    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate || 'Upcoming Journey'}`;
 
   const renderTiming = (item) => item.departure && (
     <div className="flex items-center justify-between mb-5 min-w-0">
@@ -118,16 +118,6 @@ const ResultsPage = ({ type }) => {
 
   const handleSelect = async (selection) => {
     setCheckoutError('');
-    if (providerMeta.mode === 'authorized_api' && providerMeta.live) {
-      try {
-        const checkout = await createCheckout(selection);
-        window.open(checkout.checkoutUrl, '_blank', 'noopener,noreferrer');
-        return;
-      } catch (checkoutRequestError) {
-        setCheckoutError(checkoutRequestError.message || 'Checkout could not be created. Please try again.');
-        return;
-      }
-    }
     setHandoffSelection(selection);
   };
 
@@ -135,8 +125,17 @@ const ResultsPage = ({ type }) => {
     const price = getLowestFare(item) || item.fare;
     const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator || item.name;
     const isTrain = type === 'trains';
+    const runsDaysList = Array.isArray(item.runningDays) && item.runningDays.length
+      ? item.runningDays.map((d) => String(d).slice(0, 3))
+      : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     const amenityList = isTrain
-      ? ['Pantry / E-Catering', 'Charging Ports', 'LHB Coaches', 'GPS Live Alert']
+      ? [
+          ...(item.distanceKm ? [`${item.distanceKm} km`] : []),
+          ...(typeof item.halts === 'number' ? [`${item.halts} halts`] : []),
+          'Pantry / E-Catering',
+          'Charging Ports',
+          'LHB Coaches',
+        ]
       : item.facilities || (item.boardingPoints ? [`Pickup: ${item.boardingPoints.join(', ')}`] : ['Verified Carrier', 'Instant SAFARA Pass']);
     return (
       <article key={item.id} className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-100 hover:border-blue-200 transition-colors">
@@ -157,9 +156,9 @@ const ResultsPage = ({ type }) => {
               </div>
               {isTrain && (
                 <div className="flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-800">
-                  <span>Runs:</span>
-                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, idx) => (
-                    <span key={idx} className="w-4 h-4 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[9px]">{d}</span>
+                  <span>{item.live ? 'Live · Runs:' : 'Runs:'}</span>
+                  {runsDaysList.map((d, idx) => (
+                    <span key={idx} className="px-1.5 h-4 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[9px]">{d}</span>
                   ))}
                 </div>
               )}
@@ -229,7 +228,12 @@ const ResultsPage = ({ type }) => {
         </nav>
       </header>
       <main className="max-w-[1400px] mx-auto px-4 md:px-6 mt-6">
-        <div className="mb-4"><ModeBanner /></div>
+        {!providerMeta.live && <div className="mb-4"><ModeBanner /></div>}
+        {providerMeta.live && providerMeta.message && (
+          <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+            {providerMeta.message}
+          </div>
+        )}
         {checkoutError && (
           <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-semibold bg-red-50 text-red-700 border border-red-200">
             {checkoutError}

@@ -7,6 +7,7 @@ export type AuthUser = {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   createdAt: string;
   isGuest?: boolean;
 };
@@ -53,6 +54,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
       .catch(() => {
         if (active) setUser(GUEST_USER);
       });
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/admin")) {
+      let vid = window.localStorage.getItem("safara_visitor_id");
+      if (!vid) {
+        vid = `v-${Math.random().toString(36).slice(2, 10)}`;
+        window.localStorage.setItem("safara_visitor_id", vid);
+      }
+      fetch(`${authApi}/api/metrics/visit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: window.location.pathname, visitorId: vid }),
+      }).catch(() => {});
+    }
     return () => { active = false; };
   }, []);
 

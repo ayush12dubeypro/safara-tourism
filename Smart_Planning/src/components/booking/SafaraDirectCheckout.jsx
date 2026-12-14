@@ -54,7 +54,7 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: order.order_id,
-          paymentId: `pay_safara_${Date.now().toString(36)}`,
+          paymentId: testSig ? 'pay_test_001' : `pay_safara_${Date.now().toString(36)}`,
           signature: testSig || 'live_manual_upi',
         }),
       });

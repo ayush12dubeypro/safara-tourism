@@ -53,6 +53,7 @@ const Header = () => {
 
         <nav className="hidden lg:flex items-center gap-5">
           <Link to="/travel-planning" className="hover:text-white/80 transition-colors uppercase">Plan</Link>
+          <Link to="/nearby" className="hover:text-white/80 transition-colors uppercase">Nearby</Link>
           <Link to="/booking/review" className="hover:text-white/80 transition-colors uppercase">Compare</Link>
           <Link to="/help" className="hover:text-white/80 transition-colors uppercase">Support</Link>
           <Link to="/pnr-status" className="hover:text-white/80 transition-colors uppercase">PNR</Link>

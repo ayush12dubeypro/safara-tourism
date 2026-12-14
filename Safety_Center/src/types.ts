@@ -43,6 +43,7 @@ export interface EmergencyContact {
   name: string;
   relationship: string;
   phoneE164: string;
+  alternatePhoneE164?: string;
   primary: boolean;
   enabled: boolean;
   verification: 'pending' | 'verified' | 'failed';

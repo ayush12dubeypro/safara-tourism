@@ -14,13 +14,23 @@ interface ShortVideoProps {
   isActive: boolean;
 }
 
+const LOCAL_POSTERS = [
+  '/destinations/Manali.png',
+  '/destinations/Goa.png',
+  '/destinations/Kerala.png',
+  '/destinations/Bali.png',
+  '/destinations/Japan.png',
+];
+
 export default function ShortVideo({ short, isActive }: ShortVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [useFallbackMedia, setUseFallbackMedia] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showDestination, setShowDestination] = useState(false);
 
-  // Use our new clean audio architecture
+  const effectiveAudioMode = short.audioMode === 'silent' ? 'soundtrack' : short.audioMode;
+
   const { 
     isMuted, 
     toggleMute, 
@@ -28,7 +38,7 @@ export default function ShortVideo({ short, isActive }: ShortVideoProps) {
     syncPlay, 
     syncPause,
     shouldRenderAudio
-  } = useShortAudio(short.audioMode, short.audioUrl, isActive);
+  } = useShortAudio(effectiveAudioMode, short.audioUrl, isActive);
 
   useEffect(() => {
     if (!videoRef.current) return;
@@ -66,21 +76,24 @@ export default function ShortVideo({ short, isActive }: ShortVideoProps) {
     syncPause();
   };
 
-  // Determine if video should be muted
-  // If silent or soundtrack mode, the video itself is ALWAYS muted
-  // If original mode, the video respects the global mute state
-  const isVideoMuted = short.audioMode !== 'original' || isMuted;
+  const isVideoMuted = isMuted;
+  const posterIndex = Math.abs(String(short.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)) % LOCAL_POSTERS.length;
+  const resolvedVideo = useFallbackMedia ? '/videos/hero.mp4' : short.videoUrl;
+  const resolvedPoster = useFallbackMedia ? LOCAL_POSTERS[posterIndex] : short.thumbnailUrl;
 
   return (
     <div className="relative w-full h-full bg-gray-900 overflow-hidden cursor-pointer" onClick={togglePlay}>
       <video
         ref={videoRef}
-        src={short.videoUrl}
-        poster={short.thumbnailUrl}
+        src={resolvedVideo}
+        poster={resolvedPoster}
         className="object-cover w-full h-full"
         loop
         playsInline
         muted={isVideoMuted}
+        onError={() => {
+          if (!useFallbackMedia) setUseFallbackMedia(true);
+        }}
         onPlay={handleVideoPlay}
         onPause={handleVideoPause}
       />
@@ -102,16 +115,16 @@ export default function ShortVideo({ short, isActive }: ShortVideoProps) {
         </div>
       )}
       
-      {/* Sound toggle hidden but clickable area */}
-      {short.audioMode !== 'silent' && (
-        <button 
-          onClick={toggleMute}
-          className="absolute top-16 right-4 z-10 bg-black/40 rounded-full p-2 text-white"
-          title={isMuted ? 'Unmute' : 'Mute'}
-        >
-          {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-        </button>
-      )}
+      {/* Visible Sound Toggle right below nav tabs */}
+      <button
+        type="button"
+        onClick={toggleMute}
+        aria-label={isMuted ? 'Unmute short sound' : 'Mute short sound'}
+        className="absolute top-28 right-4 z-30 flex items-center gap-1.5 bg-black/60 hover:bg-black/80 rounded-full px-3 py-1.5 text-xs font-semibold text-white border border-white/20"
+      >
+        {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        <span>{isMuted ? 'Sound Off' : 'Sound On'}</span>
+      </button>
 
       {/* Overlays */}
       <VideoOverlay short={short} onOpenDestination={(e) => { e.stopPropagation(); setShowDestination(true); }} />

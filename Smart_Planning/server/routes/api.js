@@ -4,6 +4,7 @@ import { sendJson, readJsonBody, notFound } from '../utils/http.js';
 import { createTravelProvider } from '../services/travel/providerFactory.js';
 import { createPlanningStore } from '../services/persistence.js';
 import { STATE_CULTURE_GUIDE, findNearbyRecommendations, getStateGuide } from '../services/nearby.js';
+import { checkLivePnrStatus, checkLiveRunningStatus, searchLiveStations, searchLiveTrains } from '../services/travel/irctcDevService.js';
 
 const provider = createTravelProvider();
 const planningStore = createPlanningStore();
@@ -41,6 +42,20 @@ export async function handleApi(req, res) {
   }
 
   if (parts[0] === 'api' && validateService(parts[1]) && parts[2] === 'search' && req.method === 'GET') {
+    if (parts[1] === 'trains' && env.providers.trains.enabled && env.providers.trains.apiKey) {
+      try {
+        const liveTrains = await searchLiveTrains({
+          from: url.searchParams.get('from'),
+          to: url.searchParams.get('to'),
+          date: url.searchParams.get('date'),
+        });
+        if (liveTrains.results?.length) {
+          return sendJson(res, 200, liveTrains);
+        }
+      } catch {
+        /* Fallback smoothly to sample schedules if external API quota or network fails */
+      }
+    }
     return sendJson(res, 200, provider.search(parts[1], url.searchParams));
   }
 
@@ -80,7 +95,20 @@ export async function handleApi(req, res) {
   }
 
   if (url.pathname === '/api/locations' && req.method === 'GET') {
-    return sendJson(res, 200, provider.locations(url.searchParams.get('kind'), url.searchParams));
+    const kind = url.searchParams.get('kind');
+    const q = url.searchParams.get('q') || '';
+    const local = provider.locations(kind, url.searchParams);
+    if (kind === 'stations' && q.trim().length >= 2 && env.providers.trains.enabled && env.providers.trains.apiKey) {
+      try {
+        const remote = await searchLiveStations(q);
+        const seen = new Set(local.results.map((s) => s.code));
+        const merged = [...local.results, ...remote.filter((s) => s.code && !seen.has(s.code))].slice(0, 12);
+        return sendJson(res, 200, { results: merged, source: 'irctc.dev+local' });
+      } catch {
+        /* fallback to local station catalog */
+      }
+    }
+    return sendJson(res, 200, local);
   }
 
   if (url.pathname === '/api/bookings/revalidate' && req.method === 'POST') {
@@ -127,6 +155,17 @@ export async function handleApi(req, res) {
     if (!/^\d{10}$/.test(pnr)) {
       return sendJson(res, 400, { error: true, message: 'Enter a valid 10-digit PNR.' });
     }
+    if (env.providers.trains.enabled && env.providers.trains.apiKey) {
+      try {
+        return sendJson(res, 200, await checkLivePnrStatus(pnr));
+      } catch (err) {
+        return sendJson(res, 200, {
+          live: false,
+          message: err instanceof Error ? err.message : 'Unable to fetch live PNR status right now.',
+          provider: OFFICIAL_PROVIDERS.trains,
+        });
+      }
+    }
     return sendJson(res, 200, {
       live: false,
       message: 'Live PNR status requires an authorized provider. Continue to IRCTC to check securely.',
@@ -135,6 +174,19 @@ export async function handleApi(req, res) {
   }
 
   if (url.pathname === '/api/trains/running-status' && req.method === 'GET') {
+    const trainQuery = url.searchParams.get('train') || '';
+    const date = url.searchParams.get('date') || '';
+    if (env.providers.trains.enabled && env.providers.trains.apiKey && trainQuery.trim()) {
+      try {
+        return sendJson(res, 200, await checkLiveRunningStatus(trainQuery, date));
+      } catch (err) {
+        return sendJson(res, 200, {
+          live: false,
+          message: err instanceof Error ? err.message : 'Unable to load live train running status right now.',
+          provider: OFFICIAL_PROVIDERS.trains,
+        });
+      }
+    }
     return sendJson(res, 200, {
       live: false,
       message: 'Live running status requires an authorized provider. Continue to an official service.',
@@ -163,7 +215,9 @@ export async function handleApi(req, res) {
     return sendJson(res, 201, {
       ok: true,
       order,
-      testHelperSignature: order.gateway === 'upi_test' ? planningStore.signTestPayment(order.order_id, 'pay_test_001') : undefined,
+      testHelperSignature: env.nodeEnv !== 'production' && order.gateway === 'upi_test'
+        ? planningStore.signTestPayment(order.order_id, 'pay_test_001')
+        : undefined,
       note: order.gateway === 'razorpay' ? 'Live Razorpay gateway active' : 'Zero-cost UPI Intent + Sandbox Test Checkout (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET for live capture)',
     });
   }

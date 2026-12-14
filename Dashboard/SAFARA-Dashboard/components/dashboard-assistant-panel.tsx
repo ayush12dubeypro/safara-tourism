@@ -17,24 +17,45 @@ function isSosVoiceCommand(text: string) {
   );
 }
 
+const DASHBOARD_CHAT_KEY = "safara_dashboard_ai_chat_v1";
+const INITIAL_DASHBOARD_MESSAGES: Array<{
+  role: "user" | "assistant";
+  text: string;
+  sos?: boolean;
+  quickActions?: Array<{ label: string; href: string }>;
+  trace?: Array<{ step: number; thought: string; action: string; observation: string }>;
+}> = [
+  {
+    role: "assistant",
+    text: "Namaste! Ask me about safety alerts, nearby places & stations, relaxed senior plans, or say 'Help Help' for SOS.",
+  },
+];
+
 export default function DashboardAssistantPanel({ onClose }: { onClose: () => void }) {
   const [seniorMode, setSeniorMode] = useState(true);
   const [speakReplies, setSpeakReplies] = useState(true);
   const [listening, setListening] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<Array<{
-    role: "user" | "assistant";
-    text: string;
-    sos?: boolean;
-    quickActions?: Array<{ label: string; href: string }>;
-    trace?: Array<{ step: number; thought: string; action: string; observation: string }>;
-  }>>([
-    {
-      role: "assistant",
-      text: "Namaste! Ask me about safety alerts, nearby places & stations, relaxed senior plans, or say 'Help Help' for SOS.",
-    },
-  ]);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = typeof window !== "undefined" ? localStorage.getItem(DASHBOARD_CHAT_KEY) : null;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length ? parsed : INITIAL_DASHBOARD_MESSAGES;
+    } catch {
+      return INITIAL_DASHBOARD_MESSAGES;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem(DASHBOARD_CHAT_KEY, JSON.stringify(messages.slice(-40)));
+      }
+    } catch {
+      /* ignore quota errors */
+    }
+  }, [messages]);
 
   const recognitionRef = useRef<any>(null);
   const listeningRef = useRef(false);

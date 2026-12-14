@@ -16,9 +16,9 @@ const defaultState = {
   Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
 };
 
-const FieldShell = ({ icon, label, children }) => (
-  <div className="flex-1 flex items-center bg-[#f5f6f8] rounded-full px-5 py-3 w-full hover:bg-gray-200 transition-colors h-[72px] focus-within:ring-2 focus-within:ring-blue-500 min-w-[180px]">
-    <div className="mr-3 text-gray-500">{icon}</div>
+const FieldShell = ({ icon, label, children, widthClass = 'flex-1 min-w-[140px]' }) => (
+  <div className={`${widthClass} flex items-center bg-[#f5f6f8] rounded-full px-4 py-2.5 w-full hover:bg-gray-200 transition-colors h-[64px] focus-within:ring-2 focus-within:ring-blue-500`}>
+    <div className="mr-2.5 text-gray-500 shrink-0">{icon}</div>
     <div className="flex flex-col flex-1 min-w-0">
       <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5">{label}</span>
       {children}
@@ -129,12 +129,12 @@ const SearchWidget = ({ activeMode }) => {
   );
 
   const searchButton = (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 ml-0 md:ml-2 shrink-0 w-full md:w-auto">
-      <button type="button" onClick={() => handleSearch(false)} className="bg-[#0055FF] hover:bg-blue-700 text-white rounded-full px-7 h-[72px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <Search className="w-5 h-5" />
-        <span className="text-base">Search</span>
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full lg:w-auto">
+      <button type="button" onClick={() => handleSearch(false)} className="bg-[#0055FF] hover:bg-blue-700 text-white rounded-full px-6 h-[64px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <Search className="w-4 h-4" />
+        <span className="text-sm">Search</span>
       </button>
-      <button type="button" onClick={() => handleSearch(true)} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full px-5 h-[72px] font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-slate-500" title="Compare partner prices with mini logos and pay on SAFARA">
+      <button type="button" onClick={() => handleSearch(true)} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full px-5 h-[64px] font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-slate-500" title="Compare partner prices with mini logos and pay on SAFARA">
         <ArrowLeftRight className="w-4 h-4" />
         <span className="text-sm">Compare</span>
       </button>
@@ -162,7 +162,7 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
       {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-5 h-5" />} label="Class & quota">
+      <FieldShell icon={<User className="w-4 h-4" />} label="Class & quota" widthClass="w-full lg:w-[165px] shrink-0">
         <div className="flex gap-2">
           <select value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
             {['SL', '3A', '2A', '1A', 'CC', 'EC'].map((item) => <option key={item}>{item}</option>)}
@@ -236,7 +236,7 @@ const SearchWidget = ({ activeMode }) => {
     <div className="w-full flex flex-col items-center relative">
       <motion.div className="w-full bg-white rounded-[40px] shadow-lg relative z-[60] p-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
         <AnimatePresence mode="wait">
-          <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col md:flex-row items-center w-full gap-2 p-2">
+          <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col lg:flex-row lg:flex-nowrap items-stretch lg:items-center w-full gap-2 p-2">
             {getFields()}
           </motion.div>
         </AnimatePresence>

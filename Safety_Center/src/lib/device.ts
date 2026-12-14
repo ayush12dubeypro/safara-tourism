@@ -1,7 +1,13 @@
 export const vibrationAdapter = {
   supported: () => 'vibrate' in navigator,
-  pulse: () => navigator.vibrate?.([180, 100, 180, 100, 180, 250, 450, 150, 450, 150, 450, 250, 180, 100, 180]),
-  stop: () => navigator.vibrate?.(0),
+  pulse: () => {
+    if ('userActivation' in navigator && !navigator.userActivation.isActive) return false;
+    return navigator.vibrate?.([180, 100, 180, 100, 180, 250, 450, 150, 450, 150, 450, 250, 180, 100, 180]);
+  },
+  stop: () => {
+    if ('userActivation' in navigator && !navigator.userActivation.isActive) return false;
+    return navigator.vibrate?.(0);
+  },
 };
 
 class AudioAdapter {

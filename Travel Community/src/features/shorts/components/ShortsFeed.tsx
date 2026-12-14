@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { TravelShort } from '../types/shorts.types';
 import { shortsService } from '../services/shorts.service';
 import ShortVideo from './ShortVideo';
@@ -8,6 +9,7 @@ import UploadShort from './UploadShort';
 
 export default function ShortsFeed() {
   const [shorts, setShorts] = useState<TravelShort[]>([]);
+  const [activeTab, setActiveTab] = useState<'For You' | 'Following' | 'Nearby'>('For You');
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [page, setPage] = useState(1);
@@ -39,23 +41,36 @@ export default function ShortsFeed() {
 
   const handleScroll = useCallback(() => {
     if (!containerRef.current) return;
-    
     const container = containerRef.current;
     const scrollPosition = container.scrollTop;
-    const windowHeight = container.clientHeight;
-    
-    const activeIndex = Math.round(scrollPosition / windowHeight);
+    const windowHeight = container.clientHeight || 1;
+    const activeIndex = Math.max(0, Math.min(shorts.length - 1, Math.round(scrollPosition / windowHeight)));
     if (shorts[activeIndex] && shorts[activeIndex].id !== activeVideoId) {
       setActiveVideoId(shorts[activeIndex].id);
     }
-
-    // Load more when reaching near the end (3 videos left)
     if (activeIndex >= shorts.length - 3 && !isLoadingMore && hasMore) {
       const nextPage = page + 1;
       setPage(nextPage);
       loadFeed(nextPage, shorts);
     }
   }, [shorts, activeVideoId, isLoadingMore, hasMore, page, loadFeed]);
+
+  const scrollBySlide = useCallback((direction: -1 | 1) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const currentIndex = shorts.findIndex((s) => s.id === activeVideoId);
+    const nextIndex = Math.max(0, Math.min(shorts.length - 1, (currentIndex === -1 ? 0 : currentIndex) + direction));
+    container.scrollTo({ top: nextIndex * container.clientHeight, behavior: 'smooth' });
+  }, [shorts, activeVideoId]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); scrollBySlide(1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); scrollBySlide(-1); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [scrollBySlide]);
 
   if (shorts.length === 0) return null;
 
@@ -73,16 +88,33 @@ export default function ShortsFeed() {
         />
       )}
 
-      {/* Top Navigation */}
-      <div className="absolute top-0 left-0 right-0 z-20 flex justify-between items-center pt-safe-top pt-6 pb-4 px-4 bg-gradient-to-b from-black/60 to-transparent pointer-events-auto">
-        <div className="w-8"></div> {/* Spacer for centering */}
+      {/* Top Navigation (positioned cleanly inside pointer-safe zone below layout header) */}
+      <div className="absolute top-14 left-0 right-0 z-40 flex justify-between items-center py-2 px-4 bg-gradient-to-b from-black/70 to-transparent pointer-events-auto">
+        <div className="w-8" />
         <div className="flex gap-4 text-sm font-semibold text-white/80">
-          <button className="text-white drop-shadow-md">For You</button>
-          <button className="hover:text-white drop-shadow-md transition-colors">Following</button>
-          <button className="hover:text-white drop-shadow-md transition-colors">Nearby</button>
+          {(['For You', 'Following', 'Nearby'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={`drop-shadow-md transition-colors ${activeTab === tab ? 'text-white underline underline-offset-4' : 'hover:text-white'}`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-        <button onClick={() => setShowUpload(true)} className="text-white drop-shadow-md p-1">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <button type="button" onClick={() => setShowUpload(true)} aria-label="Upload travel short" className="text-white drop-shadow-md p-1 rounded-full bg-black/40 hover:bg-black/60">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
+      </div>
+
+      {/* Explicit Vertical Navigation Arrows positioned left-middle to avoid the right-side action rail */}
+      <div className="absolute left-3 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2">
+        <button type="button" onClick={() => scrollBySlide(-1)} aria-label="Previous short" className="p-2 rounded-full bg-black/50 text-white hover:bg-black/80 border border-white/20">
+          <ChevronUp className="w-5 h-5" />
+        </button>
+        <button type="button" onClick={() => scrollBySlide(1)} aria-label="Next short" className="p-2 rounded-full bg-black/50 text-white hover:bg-black/80 border border-white/20">
+          <ChevronDown className="w-5 h-5" />
         </button>
       </div>
 
@@ -90,7 +122,6 @@ export default function ShortsFeed() {
         ref={containerRef}
         onScroll={handleScroll}
         className="h-full w-full overflow-y-scroll snap-y snap-mandatory hide-scrollbar relative"
-        style={{ scrollBehavior: 'smooth' }}
       >
         <style dangerouslySetInnerHTML={{__html: `
           .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -98,7 +129,7 @@ export default function ShortsFeed() {
         `}} />
         
         {shorts.map((short) => (
-          <div key={short.id} className="h-full w-full snap-start relative">
+          <div key={short.id} className="h-[100dvh] w-full shrink-0 snap-start relative">
             <ShortVideo 
               short={short} 
               isActive={short.id === activeVideoId} 

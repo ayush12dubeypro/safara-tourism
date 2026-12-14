@@ -39,7 +39,7 @@ export function normalizeSpeech(value: string) {
 export function containsVoiceSOSKeyword(transcript: string, language: VoiceLanguageCode) {
   const normalized = normalizeSpeech(transcript);
   if (!normalized) return false;
-  if (normalized === 'help' || /^(?:hello|hi|hey)\s+(?:hello\s+)*help(?:\s+help)*$/.test(normalized)) return true;
+  if (normalized === 'help' || /\b(?:hello|hi|hey)\s+(?:hello\s+)*help\b/.test(normalized)) return true;
   if (/\bhelp\s+help\b/.test(normalized)) return true;
   const selected = voiceLanguages.find((item) => item.code === language) || voiceLanguages[0];
   return selected.phrases.some((phrase) => normalized.includes(normalizeSpeech(phrase)));

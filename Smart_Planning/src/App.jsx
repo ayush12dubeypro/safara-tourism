@@ -10,6 +10,7 @@ import BookingPage from './pages/BookingPage';
 import MyTrips from './pages/MyTrips';
 import NotFound from './pages/NotFound';
 import TravelPlanning from './pages/TravelPlanning';
+import NearbyPage from './pages/NearbyPage';
 
 const SafaraAssistantWidget = lazy(() => import('./components/SafaraAssistantWidget'));
 
@@ -33,6 +34,7 @@ function App() {
           <Route path="/booking/status/:reference" element={<BookingPage title="Booking Status" />} />
           <Route path="/my-trips" element={<MyTrips />} />
           <Route path="/travel-planning" element={<TravelPlanning />} />
+          <Route path="/nearby" element={<NearbyPage />} />
           <Route path="/help" element={<UtilityPage kind="/help" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

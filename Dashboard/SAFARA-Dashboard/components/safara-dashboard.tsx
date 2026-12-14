@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   AlertTriangle, Bell, Bot, BriefcaseBusiness, ChevronDown, ChevronRight,
   CloudSun, Compass, ExternalLink, FileText, Globe2, Headphones,
-  LayoutDashboard, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
+  LayoutDashboard, Lock, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
   Sparkles, Trophy, Users, X, type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
@@ -26,9 +26,11 @@ const navItems: Array<{ label: string; icon: LucideIcon; href: string }> = [
   { label: "Smart Planning", icon: Route, href: appLinks.smartPlanningHome },
   { label: "Safety Center", icon: ShieldCheck, href: appLinks.safetyCenter },
   { label: "Travel Community", icon: Users, href: appLinks.travelCommunity },
+  { label: "Nearby Alerts", icon: MapPin, href: `${appLinks.smartPlanningHome}/nearby` },
   { label: "Bookings", icon: BriefcaseBusiness, href: appLinks.smartPlanningHome },
   { label: "Documents", icon: FileText, href: "/dashboard?view=documents" },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard" },
+  { label: "Owner Admin", icon: Lock, href: "/admin" },
 ];
 
 export function BrandMark({ small = false }: { small?: boolean }) {
@@ -173,12 +175,22 @@ const safetyMetrics = [
   { value: "5", label: "Trusted Contacts", tone: "blue" }, { value: "12", label: "Safe Places", tone: "purple" },
 ];
 
-function SafetyStatus({ locationLabel }: { locationLabel: string }) {
+function SafetyStatus({ activeLoc, userPhone }: { activeLoc: ActiveLocation; userPhone?: string }) {
+  const digits = String(userPhone || "").replace(/[^\d]/g, "");
+  const trackText = encodeURIComponent(
+    `SAFARA Live Location Share: I am near ${activeLoc.full} (https://maps.google.com/?q=${activeLoc.lat.toFixed(5)},${activeLoc.lon.toFixed(5)}).`,
+  );
+  const whatsappHref = digits ? `https://wa.me/${digits}?text=${trackText}` : `https://wa.me/?text=${trackText}`;
+  const smsHref = digits ? `sms:+${digits}?body=${trackText}` : `sms:?body=${trackText}`;
   return (
     <section className="panel safety-panel">
       <div className="panel-heading"><h3>Safety Status</h3><span className="live-dot">LIVE</span></div>
-      <div className="safe-state"><div className="safe-shield"><ShieldCheck size={39} /></div><div><strong>Safe</strong><p><MapPin size={13} /> {locationLabel}</p></div></div>
+      <div className="safe-state"><div className="safe-shield"><ShieldCheck size={39} /></div><div><strong>Safe</strong><p><MapPin size={13} /> {activeLoc.full}</p></div></div>
       <div className="metric-grid">{safetyMetrics.map((metric) => <div className={`metric-card metric-card--${metric.tone}`} key={metric.label}><span>{metric.value}</span><small>{metric.label}</small></div>)}</div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10, padding: "0 16px 12px" }}>
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" style={{ flex: 1, textAlign: "center", fontSize: 11, fontWeight: 700, padding: "7px 8px", borderRadius: 8, background: "#16a34a", color: "#fff", textDecoration: "none" }}>WhatsApp Live Track</a>
+        <a href={smsHref} style={{ flex: 1, textAlign: "center", fontSize: 11, fontWeight: 700, padding: "7px 8px", borderRadius: 8, background: "#0f172a", color: "#fff", textDecoration: "none" }}>SMS Live Location</a>
+      </div>
     </section>
   );
 }
@@ -322,6 +334,7 @@ function Weather({
 
 const quickActions: Array<{ title: string; copy: string; icon: LucideIcon; tone: string; href: string }> = [
   { title: "Smart Planning", copy: "Plan safe & smart itineraries", icon: Route, tone: "green", href: appLinks.smartPlanningHome },
+  { title: "Nearby Alerts", copy: "Stations, food, places & danger zones", icon: MapPin, href: `${appLinks.smartPlanningHome}/nearby`, tone: "purple" },
   { title: "Safety Center", copy: "Alerts, SOS & safety tools", icon: ShieldCheck, tone: "orange", href: appLinks.safetyCenter },
   { title: "Travel Community", copy: "Connect & share experiences", icon: Users, tone: "blue", href: appLinks.travelCommunity },
   { title: "Leaderboard", copy: "Earn points & climb ranks", icon: Trophy, tone: "purple", href: "/leaderboard" },
@@ -393,6 +406,7 @@ function ChatAssistant() {
 }
 
 export default function SafaraDashboard() {
+  const { user } = useAuth();
   const [activeLoc, setActiveLoc] = useState<ActiveLocation>({
     ...WEATHER_CITIES[0],
     source: "selected",
@@ -448,7 +462,7 @@ export default function SafaraDashboard() {
         <main className="dashboard-main">
           <Hero locationLabel={activeLoc.full} />
           <div className="overview-grid">
-            <SafetyStatus locationLabel={activeLoc.full} />
+            <SafetyStatus activeLoc={activeLoc} userPhone={user.phone} />
             <CurrentTrip />
             <Weather activeLoc={activeLoc} onSelectCity={handleSelectCity} onDetectGps={detectGpsLocation} gpsStatus={gpsStatus} />
           </div>
