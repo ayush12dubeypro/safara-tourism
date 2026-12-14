@@ -232,7 +232,12 @@ export default function NearbyDeviceSection() {
                     <button
                       key={dish}
                       type="button"
-                      onClick={() => void fetchNearby({ q: `${dish} ${query || selectedState}`, state: selectedState })}
+                      onClick={() => void fetchNearby({
+                        q: query || selectedState,
+                        dish,
+                        state: selectedState,
+                        ...(data?.center?.latitude ? { lat: data.center.latitude, lon: data.center.longitude } : {}),
+                      })}
                       className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors"
                     >
                       {dish}

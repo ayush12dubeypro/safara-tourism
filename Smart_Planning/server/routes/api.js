@@ -255,6 +255,7 @@ export async function handleApi(req, res) {
 
   if (url.pathname === '/api/live/nearby' && req.method === 'GET') {
     const query = String(url.searchParams.get('q') || '').trim();
+    const dish = String(url.searchParams.get('dish') || '').trim();
     const state = String(url.searchParams.get('state') || '').trim();
     const lat = url.searchParams.has('lat') ? Number(url.searchParams.get('lat')) : undefined;
     const lon = url.searchParams.has('lon') ? Number(url.searchParams.get('lon')) : undefined;
@@ -264,7 +265,7 @@ export async function handleApi(req, res) {
     const safetyAlerts = Number.isFinite(alertLat) && Number.isFinite(alertLon)
       ? [{ title: url.searchParams.get('dangerReason') || 'Active Safety Event', severity: 'high', latitude: alertLat, longitude: alertLon }]
       : [];
-    const result = await findNearbyRecommendations({ query, latitude: lat, longitude: lon, radiusKm, state, safetyAlerts });
+    const result = await findNearbyRecommendations({ query, dish, latitude: lat, longitude: lon, radiusKm, state, safetyAlerts });
     if (!result.ok) return sendJson(res, 400, { error: true, message: result.message });
     return sendJson(res, 200, result);
   }

@@ -375,7 +375,7 @@ export async function checkDangerZones(center, safetyAlerts = [], radiusKm = 5) 
 }
 
 export async function findNearbyRecommendations(
-  { query = '', latitude, longitude, radiusKm = 5, state = '', safetyAlerts = [] },
+  { query = '', dish = '', latitude, longitude, radiusKm = 5, state = '', safetyAlerts = [] },
   fetcher = fetchJsonWithTimeout,
 ) {
   let center = Number.isFinite(latitude) && Number.isFinite(longitude)
@@ -463,16 +463,29 @@ export async function findNearbyRecommendations(
 
   if (!nearbyFoodSpots.length) {
     try {
-      const osmFoodUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&q=${encodeURIComponent(`restaurant ${query || center.name}`)}`;
-      const osmFoods = await fetcher(osmFoodUrl, { headers: { 'User-Agent': 'SAFARA-Smart-Planning/1.0' } }).catch(() => null);
+      const box = [
+        (center.longitude - 0.08).toFixed(4),
+        (center.latitude + 0.08).toFixed(4),
+        (center.longitude + 0.08).toFixed(4),
+        (center.latitude - 0.08).toFixed(4),
+      ].join(',');
+      const cityHint = String(center.name || query || state || '').split(',')[0].trim();
+      const searchTerm = dish ? `${dish} ${cityHint}` : `restaurant ${cityHint}`;
+      const osmFoodUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&bounded=1&viewbox=${box}&q=${encodeURIComponent(searchTerm)}`;
+      let osmFoods = await fetcher(osmFoodUrl, { headers: { 'User-Agent': 'SAFARA-Smart-Planning/1.0' } }).catch(() => null);
+      if (!Array.isArray(osmFoods) || !osmFoods.length) {
+        const broaderUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&bounded=1&viewbox=${box}&q=${encodeURIComponent('restaurant')}`;
+        osmFoods = await fetcher(broaderUrl, { headers: { 'User-Agent': 'SAFARA-Smart-Planning/1.0' } }).catch(() => null);
+      }
       if (Array.isArray(osmFoods)) {
         nearbyFoodSpots = osmFoods
           .map((f) => {
             const name = String(f.name || f.display_name || '').split(',')[0].trim();
             const distanceKm = haversineKm(center.latitude, center.longitude, Number(f.lat), Number(f.lon));
-            return name ? { name, cuisine: 'Local Restaurant', distanceKm, travelEstimate: estimateTravel(distanceKm) } : null;
+            return name ? { name, cuisine: dish || 'Local Food Spot', distanceKm, travelEstimate: estimateTravel(distanceKm) } : null;
           })
           .filter(Boolean)
+          .sort((a, b) => a.distanceKm - b.distanceKm)
           .slice(0, 5);
       }
     } catch {
