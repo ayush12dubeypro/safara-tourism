@@ -66,6 +66,21 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
   assert.equal(session.status, 200);
   assert.equal((await session.json()).user.name, 'Test Traveller');
 
+  const profileRes = await fetch(`${baseUrl}/api/auth/profile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie },
+    body: JSON.stringify({
+      homeLocation: 'Mumbai, Maharashtra',
+      bloodGroup: 'O+',
+      emergencyContactName: 'Parent',
+      emergencyPhone: '9811122334',
+    }),
+  });
+  assert.equal(profileRes.status, 200);
+  const profileJson = await profileRes.json();
+  assert.equal(profileJson.user.homeLocation, 'Mumbai, Maharashtra');
+  assert.equal(profileJson.user.bloodGroup, 'O+');
+
   const googleRes = await fetch(`${baseUrl}/api/auth/google`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

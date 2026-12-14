@@ -8,6 +8,11 @@ export type AuthUser = {
   name: string;
   email: string;
   phone?: string;
+  emergencyPhone?: string;
+  emergencyContactName?: string;
+  homeLocation?: string;
+  bloodGroup?: string;
+  medicalNote?: string;
   createdAt: string;
   isGuest?: boolean;
 };

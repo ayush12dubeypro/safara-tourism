@@ -60,6 +60,10 @@ function publicUser(user) {
     email: user.email,
     phone: user.phone || '',
     emergencyPhone: user.emergencyPhone || '',
+    emergencyContactName: user.emergencyContactName || '',
+    homeLocation: user.homeLocation || '',
+    bloodGroup: user.bloodGroup || '',
+    medicalNote: user.medicalNote || '',
     createdAt: user.createdAt,
   };
 }
@@ -331,6 +335,39 @@ export function createAuthServer({
           return;
         }
         json(response, 200, { user: publicUser(user) }, cors);
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/auth/profile') {
+        const token = parseCookies(request).safara_session;
+        const row = token ? findSession.get(token) : null;
+        if (!row || Number(row.expires_at) <= Date.now()) {
+          if (token) deleteSession.run(token);
+          json(response, 401, { error: 'Authentication required.' }, cors);
+          return;
+        }
+        const users = await loadUsers(dataFile);
+        const idx = users.findIndex((candidate) => candidate.id === row.user_id);
+        if (idx === -1) {
+          json(response, 401, { error: 'Authentication required.' }, cors);
+          return;
+        }
+        const body = await readBody(request);
+        const nextName = typeof body.name === 'string' && body.name.trim().length >= 2 ? body.name.trim().slice(0, 80) : users[idx].name;
+        const nextPhone = body.phone !== undefined ? (normalizePhone(body.phone) ?? users[idx].phone) : users[idx].phone;
+        const nextEmergencyPhone = body.emergencyPhone !== undefined ? (normalizePhone(body.emergencyPhone) ?? users[idx].emergencyPhone) : users[idx].emergencyPhone;
+        users[idx] = {
+          ...users[idx],
+          name: nextName,
+          phone: nextPhone || '',
+          emergencyPhone: nextEmergencyPhone || '',
+          emergencyContactName: typeof body.emergencyContactName === 'string' ? body.emergencyContactName.trim().slice(0, 80) : (users[idx].emergencyContactName || ''),
+          homeLocation: typeof body.homeLocation === 'string' ? body.homeLocation.trim().slice(0, 120) : (users[idx].homeLocation || ''),
+          bloodGroup: typeof body.bloodGroup === 'string' ? body.bloodGroup.trim().slice(0, 10) : (users[idx].bloodGroup || ''),
+          medicalNote: typeof body.medicalNote === 'string' ? body.medicalNote.trim().slice(0, 200) : (users[idx].medicalNote || ''),
+        };
+        await saveUsers(dataFile, users);
+        json(response, 200, { ok: true, user: publicUser(users[idx]) }, cors);
         return;
       }
 
