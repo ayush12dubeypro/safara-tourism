@@ -22,11 +22,11 @@ const TRAIN_MEALS = [
 ];
 
 const METRO_CITIES = [
-  { id: 'mumbai', city: 'Mumbai Metro (Aqua/Blue Line)', baseFare: 30 },
-  { id: 'delhi', city: 'Delhi Metro (DMRC)', baseFare: 40 },
-  { id: 'bengaluru', city: 'Bengaluru Namma Metro', baseFare: 35 },
-  { id: 'jaipur', city: 'Jaipur Metro', baseFare: 25 },
-  { id: 'kolkata', city: 'Kolkata Metro', baseFare: 25 },
+  { id: 'mumbai', city: 'Mumbai Metro (Aqua/Blue Line)', baseFare: 20, stations: ['Versova', 'Andheri', 'Ghatkopar', 'Bandra Kurla (BKC)', 'Cuffe Parade'] },
+  { id: 'delhi', city: 'Delhi Metro (DMRC)', baseFare: 20, stations: ['New Delhi', 'Rajiv Chowk', 'Kashmere Gate', 'Hauz Khas', 'IGI Airport T3'] },
+  { id: 'bengaluru', city: 'Bengaluru Namma Metro', baseFare: 15, stations: ['Majestic', 'MG Road', 'Indiranagar', 'Whitefield', 'Yeshwanthpur'] },
+  { id: 'jaipur', city: 'Jaipur Metro', baseFare: 15, stations: ['Mansarovar', 'Sindhi Camp', 'Chandpole', 'Badi Chaupar'] },
+  { id: 'kolkata', city: 'Kolkata Metro', baseFare: 15, stations: ['Esplanade', 'Park Street', 'Howrah Maidan', 'Dakshineswar'] },
 ];
 
 const UtilityPage = ({ kind }) => {
@@ -40,6 +40,8 @@ const UtilityPage = ({ kind }) => {
   const [availTrains, setAvailTrains] = useState([]);
   const [foodCounts, setFoodCounts] = useState({ 'meal-thali': 1 });
   const [metroCity, setMetroCity] = useState(METRO_CITIES[0].id);
+  const [metroFromIdx, setMetroFromIdx] = useState(0);
+  const [metroToIdx, setMetroToIdx] = useState(2);
   const [metroPax, setMetroPax] = useState(1);
   const [checkoutItem, setCheckoutItem] = useState(null);
   const valid = config.pattern.test(value.trim());
@@ -94,7 +96,9 @@ const UtilityPage = ({ kind }) => {
 
   const mealTotalInr = TRAIN_MEALS.reduce((sum, m) => sum + (foodCounts[m.id] || 0) * m.price, 0);
   const activeMetro = METRO_CITIES.find((c) => c.id === metroCity) || METRO_CITIES[0];
-  const metroTotalInr = activeMetro.baseFare * Math.max(1, Number(metroPax || 1));
+  const stationHops = Math.max(1, Math.abs(metroToIdx - metroFromIdx));
+  const perPaxMetroFare = activeMetro.baseFare + stationHops * 10;
+  const metroTotalInr = perPaxMetroFare * Math.max(1, Number(metroPax || 1));
 
   return (
     <div className="min-h-screen bg-[#f5f6f8] pb-16">
@@ -114,16 +118,44 @@ const UtilityPage = ({ kind }) => {
           </p>
 
           {kind === '/metro-ticket' && (
-            <div className="grid sm:grid-cols-2 gap-3 mb-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Metro Network</label>
                 <select
                   value={metroCity}
-                  onChange={(e) => setMetroCity(e.target.value)}
+                  onChange={(e) => {
+                    setMetroCity(e.target.value);
+                    setMetroFromIdx(0);
+                    setMetroToIdx(2);
+                  }}
                   className="w-full rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold"
                 >
                   {METRO_CITIES.map((c) => (
-                    <option key={c.id} value={c.id}>{c.city} (₹{c.baseFare}/pax)</option>
+                    <option key={c.id} value={c.id}>{c.city}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">From Station</label>
+                <select
+                  value={metroFromIdx}
+                  onChange={(e) => setMetroFromIdx(Number(e.target.value))}
+                  className="w-full rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold"
+                >
+                  {activeMetro.stations.map((st, idx) => (
+                    <option key={st} value={idx}>{st}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">To Station</label>
+                <select
+                  value={metroToIdx}
+                  onChange={(e) => setMetroToIdx(Number(e.target.value))}
+                  className="w-full rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold"
+                >
+                  {activeMetro.stations.map((st, idx) => (
+                    <option key={st} value={idx}>{st}</option>
                   ))}
                 </select>
               </div>
@@ -135,7 +167,7 @@ const UtilityPage = ({ kind }) => {
                   className="w-full rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold"
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>{n} Passenger{n > 1 ? 's' : ''}</option>
+                    <option key={n} value={n}>{n} Pax (₹{perPaxMetroFare}/ea)</option>
                   ))}
                 </select>
               </div>
@@ -165,8 +197,8 @@ const UtilityPage = ({ kind }) => {
                   if (!valid) return;
                   setCheckoutItem({
                     service: 'metro',
-                    title: `${activeMetro.city} -> ${value.trim()} (${metroPax} pax)`,
-                    destination: value.trim(),
+                    title: `${activeMetro.city}: ${activeMetro.stations[metroFromIdx]} -> ${activeMetro.stations[metroToIdx] || value.trim()} (${metroPax} pax)`,
+                    destination: activeMetro.stations[metroToIdx] || value.trim(),
                     amountInr: metroTotalInr,
                     partnerName: 'SAFARA Metro Pass',
                   });

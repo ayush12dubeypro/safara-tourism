@@ -62,8 +62,18 @@ export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', a
 
   const toggleMute = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setGlobalMuted(!globalMutedState);
-  }, []);
+    const nextMuted = !globalMutedState;
+    setGlobalMuted(nextMuted);
+    if (!nextMuted && isActive) {
+      if (ambientCtxRef.current?.state === 'suspended') {
+        void ambientCtxRef.current.resume().catch(() => {});
+      } else {
+        startAmbientFallback();
+      }
+    } else if (nextMuted) {
+      stopAmbient();
+    }
+  }, [isActive, startAmbientFallback, stopAmbient]);
 
   // Ensure audio element syncs with active state, falling back to warm ambient chord if external MP3 fails
   useEffect(() => {

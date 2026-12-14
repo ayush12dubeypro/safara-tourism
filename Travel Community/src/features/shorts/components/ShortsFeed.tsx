@@ -20,14 +20,51 @@ export default function ShortsFeed() {
   const loadFeed = useCallback(async (pageNum: number, currentShorts: TravelShort[]) => {
     if (isLoadingMore || !hasMore) return;
     setIsLoadingMore(true);
+    let liveReels: TravelShort[] = [];
+    if (pageNum === 1) {
+      try {
+        const res = await fetch('/api/tourism-reels');
+        const json = await res.json();
+        if (Array.isArray(json?.reels)) {
+          liveReels = json.reels.map((r: any) => ({
+            id: r.id,
+            creatorId: r.creator || '@safara_tourism',
+            videoUrl: r.videoUrl,
+            thumbnailUrl: r.thumbnailUrl,
+            audioMode: 'soundtrack' as const,
+            audioUrl: '',
+            audio: { title: 'SAFARA Tourism Audio', artist: 'SAFARA Originals', provider: 'WebAudio' },
+            caption: r.caption,
+            hashtags: r.hashtags || ['#TourismOnly'],
+            category: r.category || 'Tourism',
+            destination: {
+              id: `dest-${String(r.destination || 'india').toLowerCase().replace(/\s+/g, '-')}`,
+              name: r.destination || 'India',
+              country: r.country || 'India',
+            },
+            likesCount: 2450,
+            commentsCount: 92,
+            savesCount: 410,
+            sharesCount: 74,
+            likedByCurrentUser: false,
+            savedByCurrentUser: false,
+            createdAt: new Date().toISOString(),
+          }));
+        }
+      } catch {
+        /* fallback cleanly to filtered IndexedDB tourism reels */
+      }
+    }
     const feed = await shortsService.getFeed('For You', pageNum, 10);
-    
-    if (feed.length === 0) {
+    const seenIds = new Set(liveReels.map((r) => r.id));
+    const combined = pageNum === 1 ? [...liveReels, ...feed.filter((f) => !seenIds.has(f.id))] : feed;
+
+    if (combined.length === 0) {
       setHasMore(false);
     } else {
-      setShorts([...currentShorts, ...feed]);
-      if (currentShorts.length === 0 && feed.length > 0 && !activeVideoId) {
-        setActiveVideoId(feed[0].id);
+      setShorts([...currentShorts, ...combined]);
+      if (currentShorts.length === 0 && combined.length > 0 && !activeVideoId) {
+        setActiveVideoId(combined[0].id);
       }
     }
     setIsLoadingMore(false);

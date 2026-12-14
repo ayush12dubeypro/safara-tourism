@@ -12,34 +12,83 @@ const seedUsers: User[] = [
 
 const seedDestinations: Destination[] = demoDestinations;
 
-function normalizeAudioMode(value: string): TravelShort['audioMode'] {
-  return value === 'original' || value === 'soundtrack' ? value : 'silent';
-}
+const NON_TOURISM_BLOCKLIST = /\b(fish|tuna|market|digging|sewing|pottery|clay pot|banana|football|cutting|laundry|laundromat|grocer|vegetable|stall|car driving)\b/i;
+const TOURISM_KEYWORDS = /\b(beach|temple|palace|fort|mountain|himalaya|waterfall|taj|kerala|goa|manali|jaipur|ladakh|valley|sunset|island|heritage|river|coast|scenic|festival|india|rail|train|backwater)\b/i;
 
-const seedShorts: TravelShort[] = demoShortsData.map((d) => ({
-  id: d.id,
-  creatorId: d.demoCreator.username,
-  videoUrl: d.videoUrl,
-  thumbnailUrl: d.thumbnailUrl,
-  audioMode: normalizeAudioMode(d.audioMode),
-  audioUrl: d.audioUrl,
-  audio: d.audio,
-  caption: d.caption,
-  hashtags: d.hashtags,
-  category: d.category,
-  destination: {
-    id: `dest-${d.destination.toLowerCase().replace(/\s+/g, '-')}`,
-    name: d.destination,
-    country: d.country
+const CURATED_LOCAL_SHORTS: TravelShort[] = [
+  {
+    id: 'safara-rail-hero',
+    creatorId: '@safara_rails',
+    videoUrl: '/videos/trains.mp4',
+    thumbnailUrl: '/destinations/Manali.png',
+    audioMode: 'soundtrack',
+    audioUrl: '',
+    audio: { title: 'SAFARA Travel Acoustic', artist: 'SAFARA Originals', provider: 'WebAudio' },
+    caption: 'Scenic Indian Railway routes across coastal bridges, tunnels, and monsoon valleys.',
+    hashtags: ['#ScenicTrain', '#IncredibleIndia', '#TravelTourism'],
+    category: 'Scenic Rail',
+    destination: { id: 'dest-konkan', name: 'Konkan Railway & Mumbai', country: 'India' },
+    likesCount: 4120,
+    commentsCount: 184,
+    savesCount: 620,
+    sharesCount: 145,
+    likedByCurrentUser: false,
+    savedByCurrentUser: false,
+    createdAt: new Date().toISOString(),
   },
-  likesCount: d.likesCount,
-  commentsCount: d.commentsCount,
-  savesCount: d.savesCount,
-  sharesCount: d.sharesCount,
-  likedByCurrentUser: false,
-  savedByCurrentUser: false,
-  createdAt: new Date(Date.now() - Math.floor(Math.random() * 1000000000)).toISOString()
-}));
+  {
+    id: 'safara-coastal-hero',
+    creatorId: '@safara_explorer',
+    videoUrl: '/videos/hero.mp4',
+    thumbnailUrl: '/destinations/Goa.png',
+    audioMode: 'soundtrack',
+    audioUrl: '',
+    audio: { title: 'Coastal Breeze Chord', artist: 'SAFARA Originals', provider: 'WebAudio' },
+    caption: 'Explore golden horizons, island beaches, and heritage landmarks safely with SAFARA.',
+    hashtags: ['#Goa', '#IslandTravel', '#SafeTourism'],
+    category: 'Beach & Heritage',
+    destination: { id: 'dest-goa', name: 'Goa Coast', country: 'India' },
+    likesCount: 3890,
+    commentsCount: 142,
+    savesCount: 510,
+    sharesCount: 118,
+    likedByCurrentUser: false,
+    savedByCurrentUser: false,
+    createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+  },
+];
+
+const filteredSeedShorts: TravelShort[] = (demoShortsData as any[])
+  .filter((d) => {
+    const text = `${d.title || ''} ${d.caption || ''} ${d.destination || ''}`;
+    return !NON_TOURISM_BLOCKLIST.test(text) && TOURISM_KEYWORDS.test(text);
+  })
+  .map((d) => ({
+    id: d.id,
+    creatorId: d.demoCreator.username,
+    videoUrl: d.videoUrl,
+    thumbnailUrl: d.thumbnailUrl,
+    audioMode: 'soundtrack',
+    audioUrl: '',
+    audio: { title: d.audio?.title || 'Ambient Travel Acoustic', artist: 'SAFARA Originals', provider: 'WebAudio' },
+    caption: d.caption,
+    hashtags: d.hashtags,
+    category: d.category,
+    destination: {
+      id: `dest-${d.destination.toLowerCase().replace(/\s+/g, '-')}`,
+      name: d.destination,
+      country: d.country,
+    },
+    likesCount: d.likesCount,
+    commentsCount: d.commentsCount,
+    savesCount: d.savesCount,
+    sharesCount: d.sharesCount,
+    likedByCurrentUser: false,
+    savedByCurrentUser: false,
+    createdAt: new Date(Date.now() - Math.floor(Math.random() * 1000000000)).toISOString(),
+  }));
+
+const seedShorts: TravelShort[] = [...CURATED_LOCAL_SHORTS, ...filteredSeedShorts];
 
 const seedCommunityPosts: CommunityPost[] = demoCommunityPosts;
 const seedCommunityReviews: CommunityReview[] = demoCommunityReviews;

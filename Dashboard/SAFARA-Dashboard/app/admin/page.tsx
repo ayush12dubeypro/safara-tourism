@@ -134,6 +134,7 @@ export default function AdminPortalPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"customers" | "applications" | "safety" | "visitors" | "security">("customers");
   const [chartMode, setChartMode] = useState<"trend" | "bars">("trend");
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [staffForm, setStaffForm] = useState({ name: "", email: "", role: "office_ops", password: "" });
   const [securityMsg, setSecurityMsg] = useState("");
@@ -184,6 +185,14 @@ export default function AdminPortalPage() {
       active = false;
     };
   }, [fetchOverview]);
+
+  useEffect(() => {
+    if (!adminUser || !autoRefresh) return undefined;
+    const id = window.setInterval(() => {
+      void fetchOverview();
+    }, 10_000);
+    return () => window.clearInterval(id);
+  }, [adminUser, autoRefresh, fetchOverview]);
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -444,6 +453,23 @@ export default function AdminPortalPage() {
             </Link>
             <button
               type="button"
+              onClick={() => {
+                setActiveTab("security");
+                document.getElementById("admin-records-section")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              Change Password / Office Team
+            </button>
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${autoRefresh ? "border-blue-200 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-600"}`}
+            >
+              {autoRefresh ? "Live Auto-Sync: ON (10s)" : "Live Auto-Sync: OFF"}
+            </button>
+            <button
+              type="button"
               onClick={() => void fetchOverview()}
               disabled={loadingData}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
@@ -666,7 +692,7 @@ export default function AdminPortalPage() {
         </section>
 
         {/* Detailed Records Tabs */}
-        <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <section id="admin-records-section" className="rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -908,12 +934,13 @@ export default function AdminPortalPage() {
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                   <form onSubmit={handleChangePassword} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                     <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Change My Owner / Office Password</h3>
+                    <p className="text-[11px] text-slate-500">Enter your previous password first so nobody else can alter access without verification.</p>
                     <input
                       type="password"
                       required
                       value={pwForm.currentPassword}
                       onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
-                      placeholder="Current password"
+                      placeholder="Previous (Current) password"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
                     />
                     <input
