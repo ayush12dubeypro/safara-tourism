@@ -224,8 +224,22 @@ export default function NearbyDeviceSection() {
             <span>{stateGuide?.state || selectedState}: Food &amp; Culture</span>
           </div>
           {stateGuide && (
-            <div className="text-sm text-gray-700 space-y-1.5">
-              <div><strong>Must-try Food:</strong> {stateGuide.famousFood.join(', ')}</div>
+            <div className="text-sm text-gray-700 space-y-2">
+              <div>
+                <strong className="block mb-1.5">Must-try Food (tap dish to find nearby shops):</strong>
+                <div className="flex flex-wrap gap-1.5">
+                  {stateGuide.famousFood.map((dish) => (
+                    <button
+                      key={dish}
+                      type="button"
+                      onClick={() => void fetchNearby({ q: `${dish} ${selectedState}`, state: selectedState })}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors"
+                    >
+                      {dish}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="text-xs text-gray-600 flex items-start gap-1.5">
                 <Compass className="h-3.5 w-3.5 shrink-0 mt-0.5 text-gray-500" />
                 <span>{stateGuide.culture}</span>
@@ -233,8 +247,24 @@ export default function NearbyDeviceSection() {
             </div>
           )}
           {data?.nearbyFoodSpots?.length > 0 && (
-            <div className="pt-1 border-t border-gray-100 text-xs text-gray-600">
-              <strong>Nearby eateries:</strong> {data.nearbyFoodSpots.slice(0, 3).map((f) => `${f.name} (${f.distanceKm} km)`).join(', ')}
+            <div className="pt-2 border-t border-gray-100 space-y-1.5">
+              <strong className="text-xs text-gray-800 block">Nearby Eateries &amp; Shops:</strong>
+              {data.nearbyFoodSpots.slice(0, 4).map((f) => (
+                <div key={`${f.name}-${f.distanceKm}`} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-gray-800 truncate">{f.name}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-gray-500">{f.distanceKm} km</span>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${f.name} ${data?.center?.label || query || selectedState}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-slate-700"
+                    >
+                      Map
+                    </a>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
