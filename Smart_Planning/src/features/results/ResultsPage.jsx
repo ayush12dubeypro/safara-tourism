@@ -43,10 +43,10 @@ const ResultsPage = ({ type }) => {
     ? 0
     : Math.max(0, Math.min(6, Number(params.children || 0)));
   const travellers = adults + children;
-  const fareMultiplier = type === 'hotels' ? adults : adults + children * 0.5;
+  const fareMultiplier = type === 'hotels' ? adults : adults + children;
   const paxSummary = type === 'hotels'
     ? `${adults} room${adults > 1 ? 's' : ''}`
-    : `${adults} Adult${adults > 1 ? 's' : ''}${children > 0 ? ` + ${children} Child (50% fare)` : ''}`;
+    : `${adults} Adult${adults > 1 ? 's' : ''}${children > 0 ? ` + ${children} Child (Official Berth Fare)` : ''}`;
   const scaleFare = (fareObj) => {
     if (!fareObj || typeof fareObj.amount !== 'number') return fareObj;
     return { ...fareObj, amount: Math.round(fareObj.amount * fareMultiplier) };
@@ -230,8 +230,8 @@ const ResultsPage = ({ type }) => {
               </div>
               <div className="text-2xl font-black text-gray-900">{formatCurrency(price)}</div>
               {rawPrice?.amount > 0 && children > 0 && type !== 'hotels' && (
-                <div className="text-[10px] font-semibold text-emerald-700">
-                  Adult ₹{Math.round(rawPrice.amount)} · Child ₹{Math.round(rawPrice.amount * 0.5)}
+                <div className="text-[10px] font-semibold text-slate-600">
+                  IRCTC Full Berth Fare: ₹{Math.round(rawPrice.amount)}/pax (no platform discount)
                 </div>
               )}
             </div>
@@ -291,7 +291,7 @@ const ResultsPage = ({ type }) => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold text-gray-900">Partner Price Comparison ({labels[type]})</h2>
-                  <p className="text-xs text-gray-500">Compare market rates with partner logos and pay directly on SAFARA without leaving the site.</p>
+                  <p className="text-xs text-gray-500">Estimated market benchmarks (partner B2B APIs require commercial credentials) — pay directly on SAFARA at official tariff without platform discounts.</p>
                 </div>
                 <Link to="/booking/review" className="text-xs font-bold text-blue-600 hover:underline">Full comparison view</Link>
               </div>

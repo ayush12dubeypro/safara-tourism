@@ -164,7 +164,7 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
       {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-4 h-4" />} label="Adult, Child (50%) & Quota" widthClass="w-full lg:w-[250px] shrink-0">
+      <FieldShell icon={<User className="w-4 h-4" />} label="Adult, Child & IRCTC Quota" widthClass="w-full lg:w-[250px] shrink-0">
         <div className="flex items-center gap-1">
           <select
             aria-label="Adult passengers"
@@ -177,11 +177,11 @@ const SearchWidget = ({ activeMode }) => {
             ))}
           </select>
           <select
-            aria-label="Child passengers (50% fare)"
+            aria-label="Child passengers (IRCTC berth fare)"
             value={values.children || 0}
             onChange={(event) => update({ children: Number(event.target.value) })}
             className="bg-transparent font-bold text-xs outline-none"
-            title="Child rate (5-11 yrs: 50% off adult fare)"
+            title="Official IRCTC rule: 5-11 yrs with full berth = 100% IRCTC fare; under 5 yrs without seat = Free"
           >
             {[0, 1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>{n} Child</option>
