@@ -23,6 +23,14 @@ function openAuthDb(dataFile) {
       user_id TEXT NOT NULL,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS admin_users (
+      email TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS admin_sessions (
       token TEXT PRIMARY KEY,
       admin_email TEXT NOT NULL,
@@ -181,9 +189,35 @@ export function createAuthServer({
   const insertAdminSession = db.prepare('INSERT OR REPLACE INTO admin_sessions (token, admin_email, expires_at) VALUES (?, ?, ?)');
   const findAdminSession = db.prepare('SELECT admin_email, expires_at FROM admin_sessions WHERE token = ?');
   const deleteAdminSession = db.prepare('DELETE FROM admin_sessions WHERE token = ?');
+  const findAdminUser = db.prepare('SELECT email, name, role, salt, password_hash AS passwordHash, created_at AS createdAt FROM admin_users WHERE email = ?');
+  const insertAdminUser = db.prepare('INSERT OR REPLACE INTO admin_users (email, name, role, salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+  const deleteAdminUser = db.prepare('DELETE FROM admin_users WHERE email = ?');
+  const deleteAdminSessionsForEmail = db.prepare('DELETE FROM admin_sessions WHERE admin_email = ?');
+  const listAdminUsers = db.prepare('SELECT email, name, role, created_at AS createdAt FROM admin_users ORDER BY created_at ASC');
   const insertVisit = db.prepare('INSERT INTO visits (path, visitor_id, user_agent, created_at) VALUES (?, ?, ?, ?)');
   const configuredAdminEmail = (process.env.ADMIN_EMAIL || 'owner@safara.app').trim().toLowerCase();
   const configuredAdminPassword = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'SafaraOwner@2026');
+
+  const existingAdminCount = Number(db.prepare('SELECT COUNT(*) AS count FROM admin_users').get()?.count || 0);
+  if (existingAdminCount === 0 && configuredAdminPassword) {
+    const initialCreds = hashPassword(configuredAdminPassword);
+    insertAdminUser.run(configuredAdminEmail, 'SAFARA Owner', 'owner', initialCreds.salt, initialCreds.passwordHash, new Date().toISOString());
+  }
+
+  function requireAdminSession(request) {
+    const token = parseCookies(request).safara_admin_session;
+    const row = token ? findAdminSession.get(token) : null;
+    if (!row || Number(row.expires_at) <= Date.now()) {
+      if (token) deleteAdminSession.run(token);
+      return null;
+    }
+    const adminUser = findAdminUser.get(row.admin_email);
+    if (!adminUser) {
+      deleteAdminSession.run(token);
+      return null;
+    }
+    return { token, email: adminUser.email, name: adminUser.name, role: adminUser.role };
+  }
   const authBuckets = new Map();
   const AUTH_LIMIT_WINDOW_MS = 10 * 60_000;
   const AUTH_LIMIT_MAX = 25;
@@ -394,22 +428,28 @@ export function createAuthServer({
       }
 
       if (request.method === 'POST' && url.pathname === '/api/admin/login') {
-        if (!configuredAdminPassword) {
-          json(response, 503, { error: 'ADMIN_PASSWORD must be configured in production.' }, cors);
-          return;
-        }
         const body = await readBody(request);
         const suppliedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
         const suppliedPassword = typeof body.password === 'string' ? body.password : '';
-        if (!safeTextEqual(suppliedEmail, configuredAdminEmail) || !safeTextEqual(suppliedPassword, configuredAdminPassword)) {
+        const adminAccount = suppliedEmail ? findAdminUser.get(suppliedEmail) : null;
+        if (!adminAccount) {
+          const totalAdmins = Number(db.prepare('SELECT COUNT(*) AS count FROM admin_users').get()?.count || 0);
+          if (totalAdmins === 0 && !configuredAdminPassword) {
+            json(response, 503, { error: 'ADMIN_PASSWORD must be configured in production.' }, cors);
+            return;
+          }
+          json(response, 401, { error: 'Invalid administrator credentials.' }, cors);
+          return;
+        }
+        if (!verifyPassword(suppliedPassword, adminAccount)) {
           json(response, 401, { error: 'Invalid administrator credentials.' }, cors);
           return;
         }
         const token = randomBytes(32).toString('hex');
-        insertAdminSession.run(token, configuredAdminEmail, Date.now() + adminSessionLifetimeMs);
+        insertAdminSession.run(token, adminAccount.email, Date.now() + adminSessionLifetimeMs);
         const secure = process.env.AUTH_COOKIE_SECURE === 'true' ? '; Secure' : '';
         json(response, 200, {
-          admin: { email: configuredAdminEmail, role: 'Owner / Administrator' },
+          admin: { email: adminAccount.email, name: adminAccount.name, role: adminAccount.role },
         }, {
           ...cors,
           'Set-Cookie': `safara_admin_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(adminSessionLifetimeMs / 1000)}${secure}`,
@@ -418,16 +458,95 @@ export function createAuthServer({
       }
 
       if (request.method === 'GET' && url.pathname === '/api/admin/session') {
-        const token = parseCookies(request).safara_admin_session;
-        const row = token ? findAdminSession.get(token) : null;
-        if (!row || Number(row.expires_at) <= Date.now()) {
-          if (token) deleteAdminSession.run(token);
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin) {
           json(response, 401, { error: 'Administrator authentication required.' }, cors);
           return;
         }
         json(response, 200, {
-          admin: { email: row.admin_email, role: 'Owner / Administrator' },
+          admin: { email: activeAdmin.email, name: activeAdmin.name, role: activeAdmin.role },
         }, cors);
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/admin/change-password') {
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin) {
+          json(response, 401, { error: 'Administrator authentication required.' }, cors);
+          return;
+        }
+        const body = await readBody(request);
+        const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+        const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+        const record = findAdminUser.get(activeAdmin.email);
+        if (!record || !verifyPassword(currentPassword, record)) {
+          json(response, 401, { error: 'Current password is incorrect.' }, cors);
+          return;
+        }
+        if (newPassword.length < 8 || newPassword.length > 128) {
+          json(response, 400, { error: 'New password must be between 8 and 128 characters.' }, cors);
+          return;
+        }
+        const nextCreds = hashPassword(newPassword);
+        insertAdminUser.run(record.email, record.name, record.role, nextCreds.salt, nextCreds.passwordHash, record.createdAt);
+        json(response, 200, { ok: true, message: 'Admin password updated securely.' }, cors);
+        return;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/admin/staff') {
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin) {
+          json(response, 401, { error: 'Administrator authentication required.' }, cors);
+          return;
+        }
+        json(response, 200, { staff: listAdminUsers.all() }, cors);
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/admin/staff') {
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin || activeAdmin.role !== 'owner') {
+          json(response, 403, { error: 'Only the SAFARA Owner account can add office team logins.' }, cors);
+          return;
+        }
+        const body = await readBody(request);
+        const staffName = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+        const staffEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+        const staffRole = typeof body.role === 'string' && ['office_ops', 'safety_desk'].includes(body.role) ? body.role : 'office_ops';
+        const staffPassword = typeof body.password === 'string' ? body.password : '';
+        if (staffName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(staffEmail)) {
+          json(response, 400, { error: 'Enter a valid office member name and email.' }, cors);
+          return;
+        }
+        if (staffPassword.length < 8 || staffPassword.length > 128) {
+          json(response, 400, { error: 'Office password must be at least 8 characters.' }, cors);
+          return;
+        }
+        if (findAdminUser.get(staffEmail)) {
+          json(response, 409, { error: 'An office login with this email already exists.' }, cors);
+          return;
+        }
+        const creds = hashPassword(staffPassword);
+        insertAdminUser.run(staffEmail, staffName, staffRole, creds.salt, creds.passwordHash, new Date().toISOString());
+        json(response, 201, { ok: true, staff: listAdminUsers.all() }, cors);
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/admin/staff/remove') {
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin || activeAdmin.role !== 'owner') {
+          json(response, 403, { error: 'Only the SAFARA Owner account can revoke office logins.' }, cors);
+          return;
+        }
+        const body = await readBody(request);
+        const targetEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+        if (!targetEmail || targetEmail === activeAdmin.email) {
+          json(response, 400, { error: 'Cannot remove your own active Owner account.' }, cors);
+          return;
+        }
+        deleteAdminSessionsForEmail.run(targetEmail);
+        deleteAdminUser.run(targetEmail);
+        json(response, 200, { ok: true, staff: listAdminUsers.all() }, cors);
         return;
       }
 
@@ -442,10 +561,8 @@ export function createAuthServer({
       }
 
       if (request.method === 'GET' && url.pathname === '/api/admin/overview') {
-        const token = parseCookies(request).safara_admin_session;
-        const adminRow = token ? findAdminSession.get(token) : null;
-        if (!adminRow || Number(adminRow.expires_at) <= Date.now()) {
-          if (token) deleteAdminSession.run(token);
+        const activeAdmin = requireAdminSession(request);
+        if (!activeAdmin) {
           json(response, 401, { error: 'Administrator authentication required.' }, cors);
           return;
         }
@@ -607,7 +724,8 @@ export function createAuthServer({
 
         json(response, 200, {
           generatedAt: new Date().toISOString(),
-          admin: { email: adminRow.admin_email, role: 'Owner / Administrator' },
+          admin: { email: activeAdmin.email, name: activeAdmin.name, role: activeAdmin.role },
+          officeStaff: listAdminUsers.all(),
           visitors: {
             totalVisits: Number(visitTotals?.totalVisits || 0),
             uniqueVisitors: Number(visitTotals?.uniqueVisitors || 0),

@@ -124,6 +124,46 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
     assert.equal(overview.customers.total, 2);
     assert.equal(overview.customers.records[0].passwordHash, undefined);
     assert.equal(overview.safety.sosTotal, 0);
+
+    // Verify Owner password change and Office Staff RBAC isolation
+    const changePw = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: adminCookie },
+      body: JSON.stringify({ currentPassword: 'SafaraOwner@2026', newPassword: 'NewOwnerStrong#2026' }),
+    });
+    assert.equal(changePw.status, 200);
+
+    const oldLogin = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@safara.app', password: 'SafaraOwner@2026' }),
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const addStaff = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/staff`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: adminCookie },
+      body: JSON.stringify({ name: 'Office Desk Member', email: 'desk@safara.app', role: 'office_ops', password: 'OfficePass#2026' }),
+    });
+    assert.equal(addStaff.status, 201);
+
+    const staffLogin = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'desk@safara.app', password: 'OfficePass#2026' }),
+    });
+    assert.equal(staffLogin.status, 200);
+    const staffCookie = staffLogin.headers.get('set-cookie');
+
+    const revokeStaff = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/staff/remove`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: adminCookie },
+      body: JSON.stringify({ email: 'desk@safara.app' }),
+    });
+    assert.equal(revokeStaff.status, 200);
+
+    const revokedCheck = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/session`, { headers: { cookie: staffCookie } });
+    assert.equal(revokedCheck.status, 401);
   } finally {
     restartedServer.closeAllConnections?.();
     await new Promise((resolve) => restartedServer.close(resolve));

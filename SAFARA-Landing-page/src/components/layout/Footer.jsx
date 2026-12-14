@@ -42,7 +42,6 @@ export default function Footer() {
             <a href="#contributors">Contributors</a>
             <a href={appLinks.help}>Documentation</a>
             <a href={appLinks.profile}>Privacy Policy</a>
-            <a href={appLinks.admin}>Owner Admin</a>
           </div>
         </div>
 

@@ -48,7 +48,8 @@ type CustomerRecord = {
 
 type AdminOverview = {
   generatedAt: string;
-  admin: { email: string; role: string };
+  admin: { email: string; name?: string; role: string };
+  officeStaff?: Array<{ email: string; name: string; role: string; createdAt: string }>;
   visitors: {
     totalVisits: number;
     uniqueVisitors: number;
@@ -131,8 +132,12 @@ export default function AdminPortalPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"customers" | "applications" | "safety" | "visitors">("customers");
+  const [activeTab, setActiveTab] = useState<"customers" | "applications" | "safety" | "visitors" | "security">("customers");
   const [chartMode, setChartMode] = useState<"trend" | "bars">("trend");
+  const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [staffForm, setStaffForm] = useState({ name: "", email: "", role: "office_ops", password: "" });
+  const [securityMsg, setSecurityMsg] = useState("");
+  const [securityErr, setSecurityErr] = useState("");
 
   const fetchOverview = useCallback(async () => {
     setLoadingData(true);
@@ -207,6 +212,70 @@ export default function AdminPortalPage() {
     await fetch(`${authApi}/api/admin/logout`, { method: "POST", credentials: "include" }).catch(() => {});
     setAdminUser(null);
     setOverview(null);
+  };
+
+  const handleChangePassword = async (event: FormEvent) => {
+    event.preventDefault();
+    setSecurityErr("");
+    setSecurityMsg("");
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setSecurityErr("New password and confirmation do not match.");
+      return;
+    }
+    try {
+      const res = await fetch(`${authApi}/api/admin/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update password.");
+      setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setSecurityMsg(data.message || "Admin password updated securely.");
+    } catch (err) {
+      setSecurityErr(err instanceof Error ? err.message : "Failed to update password.");
+    }
+  };
+
+  const handleAddStaff = async (event: FormEvent) => {
+    event.preventDefault();
+    setSecurityErr("");
+    setSecurityMsg("");
+    try {
+      const res = await fetch(`${authApi}/api/admin/staff`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(staffForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to create office staff login.");
+      setStaffForm({ name: "", email: "", role: "office_ops", password: "" });
+      setSecurityMsg("Office team member access created.");
+      await fetchOverview();
+    } catch (err) {
+      setSecurityErr(err instanceof Error ? err.message : "Failed to add office staff.");
+    }
+  };
+
+  const handleRemoveStaff = async (staffEmail: string) => {
+    setSecurityErr("");
+    setSecurityMsg("");
+    try {
+      const res = await fetch(`${authApi}/api/admin/staff/remove`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: staffEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to revoke office member.");
+      setSecurityMsg(`Revoked access for ${staffEmail}.`);
+      await fetchOverview();
+    } catch (err) {
+      setSecurityErr(err instanceof Error ? err.message : "Failed to remove office member.");
+    }
   };
 
   const filteredCustomers = useMemo(() => {
@@ -606,6 +675,7 @@ export default function AdminPortalPage() {
                   ["applications", `Trips & Payment Orders (${(overview?.applications.savedTripsTotal ?? 0) + (overview?.applications.paymentOrdersTotal ?? 0)})`],
                   ["safety", `Safety Alerts & Incidents (${(overview?.safety.sosTotal ?? 0) + (overview?.safety.incidentsTotal ?? 0)})`],
                   ["visitors", `Recent Visitor Log (${overview?.visitors.recentVisits.length ?? 0})`],
+                  ["security", `Security & Office (${overview?.officeStaff?.length ?? 1})`],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -820,6 +890,142 @@ export default function AdminPortalPage() {
                   )}
                 </tbody>
               </table>
+            )}
+
+            {activeTab === "security" && (
+              <div className="space-y-5">
+                {securityMsg && (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+                    {securityMsg}
+                  </div>
+                )}
+                {securityErr && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+                    {securityErr}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <form onSubmit={handleChangePassword} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Change My Owner / Office Password</h3>
+                    <input
+                      type="password"
+                      required
+                      value={pwForm.currentPassword}
+                      onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                      placeholder="Current password"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={pwForm.newPassword}
+                      onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+                      placeholder="New strong password (min 8 chars)"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={pwForm.confirmPassword}
+                      onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                      placeholder="Confirm new password"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                      Update Password
+                    </button>
+                  </form>
+
+                  <form onSubmit={handleAddStaff} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Create Office Team Member Access</h3>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        required
+                        value={staffForm.name}
+                        onChange={(e) => setStaffForm((p) => ({ ...p, name: e.target.value }))}
+                        placeholder="Office Member Name"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                      />
+                      <select
+                        value={staffForm.role}
+                        onChange={(e) => setStaffForm((p) => ({ ...p, role: e.target.value }))}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                      >
+                        <option value="office_ops">Office Operations</option>
+                        <option value="safety_desk">Safety Monitoring Desk</option>
+                      </select>
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={staffForm.email}
+                      onChange={(e) => setStaffForm((p) => ({ ...p, email: e.target.value }))}
+                      placeholder="staff@safara.app"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={staffForm.password}
+                      onChange={(e) => setStaffForm((p) => ({ ...p, password: e.target.value }))}
+                      placeholder="Assign custom office password (min 8 chars)"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={adminUser.role !== "owner"}
+                      className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      Add Office Login
+                    </button>
+                  </form>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Authorized Office &amp; Owner Accounts</h3>
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-[11px] text-slate-500">
+                        <th className="py-1.5 pr-3">Name</th>
+                        <th className="py-1.5 pr-3">Office Email</th>
+                        <th className="py-1.5 pr-3">Role</th>
+                        <th className="py-1.5 pr-3">Added</th>
+                        <th className="py-1.5">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(overview?.officeStaff || []).map((member) => (
+                        <tr key={member.email}>
+                          <td className="py-1.5 pr-3 font-semibold text-slate-900">{member.name}</td>
+                          <td className="py-1.5 pr-3 font-mono text-slate-700">{member.email}</td>
+                          <td className="py-1.5 pr-3">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">{member.role}</span>
+                          </td>
+                          <td className="py-1.5 pr-3 text-slate-500">{formatDate(member.createdAt)}</td>
+                          <td className="py-1.5">
+                            {member.email !== adminUser.email && adminUser.role === "owner" ? (
+                              <button
+                                type="button"
+                                onClick={() => void handleRemoveStaff(member.email)}
+                                className="rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                              >
+                                Revoke
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">Protected</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             )}
           </div>
         </section>

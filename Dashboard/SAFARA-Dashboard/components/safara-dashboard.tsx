@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   AlertTriangle, Bell, Bot, BriefcaseBusiness, ChevronDown, ChevronRight,
   CloudSun, Compass, ExternalLink, FileText, Globe2, Headphones,
-  LayoutDashboard, Lock, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
+  LayoutDashboard, Map, MapPin, Menu, MessageCircle, Route, ShieldCheck,
   Sparkles, Trophy, Users, X, type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
@@ -30,7 +30,6 @@ const navItems: Array<{ label: string; icon: LucideIcon; href: string }> = [
   { label: "Bookings", icon: BriefcaseBusiness, href: appLinks.smartPlanningHome },
   { label: "Documents", icon: FileText, href: "/dashboard?view=documents" },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard" },
-  { label: "Owner Admin", icon: Lock, href: "/admin" },
 ];
 
 export function BrandMark({ small = false }: { small?: boolean }) {

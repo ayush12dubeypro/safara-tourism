@@ -10,13 +10,13 @@ import { buildResultUrl, validateSearch } from '../utils/search';
 const today = todayISO();
 
 const defaultState = {
-  Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN' },
+  Trains: { from: stations[0], to: stations[1], date: today, travelClass: '3A', quota: 'GN', travellers: 1 },
   Flights: { from: airports[0], to: airports[1], departureDate: today, returnDate: addDaysISO(today, 3), tripType: 'oneway', travellers: 1, cabin: 'Economy' },
-  Bus: { from: cities[0], to: cities[2], date: today },
+  Bus: { from: cities[0], to: cities[2], date: today, travellers: 1 },
   Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
 };
 
-const FieldShell = ({ icon, label, children, widthClass = 'flex-1 min-w-[140px]' }) => (
+const FieldShell = ({ icon, label, children, widthClass = 'flex-1 min-w-[130px]' }) => (
   <div className={`${widthClass} flex items-center bg-[#f5f6f8] rounded-full px-4 py-2.5 w-full hover:bg-gray-200 transition-colors h-[64px] focus-within:ring-2 focus-within:ring-blue-500`}>
     <div className="mr-2.5 text-gray-500 shrink-0">{icon}</div>
     <div className="flex flex-col flex-1 min-w-0">
@@ -162,12 +162,22 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
       {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-4 h-4" />} label="Class & quota" widthClass="w-full lg:w-[165px] shrink-0">
-        <div className="flex gap-2">
-          <select value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+      <FieldShell icon={<User className="w-4 h-4" />} label="Pax, class & quota" widthClass="w-full lg:w-[205px] shrink-0">
+        <div className="flex items-center gap-1.5">
+          <select
+            aria-label="Train passengers"
+            value={values.travellers || 1}
+            onChange={(event) => update({ travellers: Number(event.target.value) })}
+            className="bg-transparent font-bold text-sm outline-none"
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>{n} Pax</option>
+            ))}
+          </select>
+          <select aria-label="Train class" value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
             {['SL', '3A', '2A', '1A', 'CC', 'EC'].map((item) => <option key={item}>{item}</option>)}
           </select>
-          <select value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
+          <select aria-label="Train quota" value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-sm outline-none">
             <option value="GN">General</option>
             <option value="TQ">Tatkal</option>
             <option value="LD">Ladies</option>
@@ -204,6 +214,18 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="bus-to" label="To" kind="cities" value={values.to} onChange={(to) => update({ to })} icon={mapIcon} />
       {dateInput('bus-date', 'Date of journey', values.date, (date) => update({ date }))}
+      <FieldShell icon={<User className="w-4 h-4" />} label="Passengers" widthClass="w-full lg:w-[130px] shrink-0">
+        <select
+          aria-label="Bus passengers"
+          value={values.travellers || 1}
+          onChange={(event) => update({ travellers: Number(event.target.value) })}
+          className="bg-transparent font-bold text-sm outline-none"
+        >
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <option key={n} value={n}>{n} {n === 1 ? 'Seat' : 'Seats'}</option>
+          ))}
+        </select>
+      </FieldShell>
       {searchButton}
     </>
   );

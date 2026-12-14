@@ -28,6 +28,8 @@ function App() {
           <Route path="/pnr-status" element={<UtilityPage kind="/pnr-status" />} />
           <Route path="/train-status" element={<UtilityPage kind="/train-status" />} />
           <Route path="/seat-availability" element={<UtilityPage kind="/seat-availability" />} />
+          <Route path="/order-food" element={<UtilityPage kind="/order-food" />} />
+          <Route path="/metro-ticket" element={<UtilityPage kind="/metro-ticket" />} />
           <Route path="/booking/review" element={<BookingPage title="Booking Review" />} />
           <Route path="/booking/travellers" element={<BookingPage title="Traveller Details" />} />
           <Route path="/booking/handoff" element={<BookingPage title="Provider Handoff" />} />

@@ -36,6 +36,13 @@ const ResultsPage = ({ type }) => {
   const [checkoutError, setCheckoutError] = useState('');
   const [comparisons, setComparisons] = useState([]);
   const compareMode = new URLSearchParams(location.search).get('compare') === '1';
+  const travellers = type === 'hotels'
+    ? Math.max(1, Math.min(6, Number(params.rooms || 1)))
+    : Math.max(1, Math.min(9, Number(params.travellers || 1)));
+  const scaleFare = (fareObj) => {
+    if (!fareObj || typeof fareObj.amount !== 'number') return fareObj;
+    return { ...fareObj, amount: Math.round(fareObj.amount * travellers) };
+  };
   const Icon = iconByType[type];
 
   useEffect(() => {
@@ -93,8 +100,8 @@ const ResultsPage = ({ type }) => {
   };
 
   const routeSummary = type === 'hotels'
-    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn || 'Flexible'} to ${params.checkOut || 'Checkout'}`
-    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate || 'Upcoming Journey'}`;
+    ? `${params.cityName || params.city || 'Destination'} · ${params.checkIn || 'Flexible'} to ${params.checkOut || 'Checkout'} · ${travellers} room${travellers > 1 ? 's' : ''}`
+    : `${params.fromName || params.from || 'Origin'} -> ${params.toName || params.to || 'Destination'} · ${params.date || params.departureDate || 'Upcoming Journey'} · ${travellers} passenger${travellers > 1 ? 's' : ''}`;
 
   const renderTiming = (item) => item.departure && (
     <div className="flex items-center justify-between mb-5 min-w-0">
@@ -122,7 +129,8 @@ const ResultsPage = ({ type }) => {
   };
 
   const renderCard = (item) => {
-    const price = getLowestFare(item) || item.fare;
+    const rawPrice = getLowestFare(item) || item.fare;
+    const price = scaleFare(rawPrice);
     const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator || item.name;
     const isTrain = type === 'trains';
     const runsDaysList = Array.isArray(item.runningDays) && item.runningDays.length
@@ -183,7 +191,7 @@ const ResultsPage = ({ type }) => {
             </div>
             <div className="flex gap-3 overflow-x-auto pb-2">
               {(item.classes || item.fares || item.rooms || [{ fare: item.fare, code: item.busType }]).map((option) => {
-                const optionPrice = option.fare || option.total || option.rate;
+                const optionPrice = scaleFare(option.fare || option.total || option.rate);
                 const availStatus = option.availability?.status;
                 const isAvail = availStatus === 'AVAILABLE' || !availStatus;
                 return (
@@ -201,7 +209,9 @@ const ResultsPage = ({ type }) => {
           </div>
           <div className="flex lg:flex-col items-center lg:items-end justify-between gap-2 shrink-0 lg:min-w-[155px]">
             <div className="text-left lg:text-right">
-              <div className="text-[11px] font-semibold text-gray-500 uppercase">Starting from</div>
+              <div className="text-[11px] font-semibold text-gray-500 uppercase">
+                {travellers > 1 ? `Total (${travellers} pax)` : 'Starting from'}
+              </div>
               <div className="text-2xl font-black text-gray-900">{formatCurrency(price)}</div>
             </div>
             <button type="button" onClick={() => handleSelect(selectionFor(type, item, price))} className="bg-[#0055FF] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-blue-700 h-max focus:outline-none focus:ring-2 focus:ring-blue-500 whitespace-nowrap">
@@ -265,7 +275,9 @@ const ResultsPage = ({ type }) => {
                 <Link to="/booking/review" className="text-xs font-bold text-blue-600 hover:underline">Full comparison view</Link>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {comparisons.map((partner) => (
+                {comparisons.map((partner) => {
+                  const totalPartnerInr = Math.round(partner.estimatedInr * travellers);
+                  return (
                   <div
                     key={partner.id}
                     className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${
@@ -284,7 +296,10 @@ const ResultsPage = ({ type }) => {
                           </span>
                         )}
                       </div>
-                      <div className="text-xl font-black text-gray-900">₹{partner.estimatedInr.toLocaleString('en-IN')}</div>
+                      <div className="text-xl font-black text-gray-900">
+                        ₹{totalPartnerInr.toLocaleString('en-IN')}
+                        {travellers > 1 && <span className="ml-1.5 text-[11px] font-semibold text-gray-500">for {travellers}</span>}
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -292,10 +307,10 @@ const ResultsPage = ({ type }) => {
                         handleSelect({
                           type,
                           id: partner.id,
-                          price: partner.estimatedInr,
-                          title: `${labels[type]} — ${partner.name} Rate Match`,
+                          price: totalPartnerInr,
+                          title: `${labels[type]} — ${partner.name} Rate Match (${travellers} pax)`,
                           summary: routeSummary,
-                          dateLabel: `Benchmark rate ₹${partner.estimatedInr.toLocaleString('en-IN')}`,
+                          dateLabel: `Total ₹${totalPartnerInr.toLocaleString('en-IN')} (${travellers} ${travellers === 1 ? 'person' : 'people'})`,
                         })
                       }
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
@@ -304,7 +319,8 @@ const ResultsPage = ({ type }) => {
                       <span>Pay on SAFARA</span>
                     </button>
                   </div>
-                ))}
+                );
+                })}
               </div>
             </section>
           );
