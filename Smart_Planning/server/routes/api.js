@@ -5,6 +5,7 @@ import { createTravelProvider } from '../services/travel/providerFactory.js';
 import { createPlanningStore } from '../services/persistence.js';
 import { STATE_CULTURE_GUIDE, findNearbyRecommendations, getStateGuide } from '../services/nearby.js';
 import { checkLivePnrStatus, checkLiveRunningStatus, searchLiveStations, searchLiveTrains } from '../services/travel/irctcDevService.js';
+import { searchLiveFlights, searchLiveHotels } from '../services/travel/serpApiService.js';
 
 const provider = createTravelProvider();
 const planningStore = createPlanningStore();
@@ -54,6 +55,36 @@ export async function handleApi(req, res) {
         }
       } catch {
         /* Fallback smoothly to sample schedules if external API quota or network fails */
+      }
+    }
+    if (parts[1] === 'flights' && env.providers.flights.enabled && env.providers.flights.apiKey) {
+      try {
+        const liveFlights = await searchLiveFlights({
+          from: url.searchParams.get('from'),
+          to: url.searchParams.get('to'),
+          date: url.searchParams.get('date') || url.searchParams.get('departureDate'),
+          cabin: url.searchParams.get('travelClass'),
+        });
+        if (liveFlights.results?.length) {
+          return sendJson(res, 200, liveFlights);
+        }
+      } catch {
+        /* Fallback smoothly to sample flights if API quota exhausted */
+      }
+    }
+    if (parts[1] === 'hotels' && env.providers.hotels.enabled && (env.providers.hotels.apiKey || env.providers.flights.apiKey)) {
+      try {
+        const liveHotels = await searchLiveHotels({
+          city: url.searchParams.get('cityName') || url.searchParams.get('city'),
+          checkIn: url.searchParams.get('checkIn'),
+          checkOut: url.searchParams.get('checkOut'),
+          adults: url.searchParams.get('adults'),
+        });
+        if (liveHotels.results?.length) {
+          return sendJson(res, 200, liveHotels);
+        }
+      } catch {
+        /* Fallback smoothly to sample hotels if API quota exhausted */
       }
     }
     return sendJson(res, 200, provider.search(parts[1], url.searchParams));

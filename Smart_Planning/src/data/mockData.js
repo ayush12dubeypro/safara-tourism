@@ -1,26 +1,44 @@
 export const popularDestinations = {
   trains: [
-    { id: 1, name: "New Delhi", state: "Delhi", count: 256, type: "Trains", image: "/assets/images/dest_1.png" },
-    { id: 2, name: "Goa", state: "Delhi", count: 656, type: "Trains", image: "/assets/images/dest_2.png" },
-    { id: 3, name: "Chennai", state: "Delhi", count: 231, type: "Trains", image: "/assets/images/dest_3.png" },
-    { id: 4, name: "Mumbai", state: "Delhi", count: 345, type: "Trains", image: "/assets/images/dest_4.png" },
-    { id: 5, name: "Kolkata", state: "Delhi", count: 253, type: "Trains", image: "/assets/images/dest_5.png" }
+    { id: 1, name: "New Delhi", code: "NDLS", state: "Delhi", count: 256, type: "Trains", image: "/assets/images/dest_1.png", bakedText: true },
+    { id: 2, name: "Goa", code: "MAO", state: "Goa", count: 656, type: "Trains", image: "/assets/images/dest_2.png", bakedText: true },
+    { id: 3, name: "Chennai", code: "MAS", state: "Tamil Nadu", count: 231, type: "Trains", image: "/assets/images/dest_3.png", bakedText: true },
+    { id: 4, name: "Mumbai", code: "MMCT", state: "Maharashtra", count: 345, type: "Trains", image: "/assets/images/dest_4.png", bakedText: true },
+    { id: 5, name: "Kolkata", code: "HWH", state: "West Bengal", count: 253, type: "Trains", image: "/assets/images/dest_5.png", bakedText: true },
+    { id: 6, name: "Jaipur", code: "JP", state: "Rajasthan", count: 184, type: "Trains", image: "/assets/destinations/jaipur.webp" },
+    { id: 7, name: "Kochi / Kerala", code: "ERS", state: "Kerala", count: 142, type: "Trains", image: "/assets/destinations/kerala.webp" },
+    { id: 8, name: "Manali (via Joginder)", code: "CDG", state: "Himachal Pradesh", count: 96, type: "Trains", image: "/assets/destinations/manali.webp" },
   ],
   flights: [
-    { id: 1, name: "Dubai", state: "UAE", count: 231, type: "Flights", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&q=80&w=400&h=500" },
-    { id: 2, name: "Bangkok", state: "Thailand", count: 132, type: "Flights", image: "https://images.unsplash.com/photo-1508009603885-24740263f458?auto=format&fit=crop&q=80&w=400&h=500" },
-    { id: 3, name: "Hong Kong", state: "China", count: 89, type: "Flights", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=400&h=500" },
-    { id: 4, name: "Macao", state: "China", count: 96, type: "Flights", image: "https://images.unsplash.com/photo-1555627255-667798782a20?auto=format&fit=crop&q=80&w=400&h=500" },
-    { id: 5, name: "London", state: "UK", count: 153, type: "Flights", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=400&h=500" }
+    { id: 1, name: "Dubai", code: "DXB", state: "UAE", count: 231, type: "Flights", image: "/assets/destinations/dubai.jpg" },
+    { id: 2, name: "Bangkok", code: "BKK", state: "Thailand", count: 132, type: "Flights", image: "/assets/destinations/bangkok.jpg" },
+    { id: 3, name: "Hong Kong", code: "HKG", state: "China", count: 89, type: "Flights", image: "/assets/destinations/hongkong.jpg" },
+    { id: 4, name: "Macao", code: "MFM", state: "China", count: 96, type: "Flights", image: "/assets/destinations/macau.jpg" },
+    { id: 5, name: "London", code: "LHR", state: "UK", count: 153, type: "Flights", image: "/assets/destinations/london.jpg" },
+    { id: 6, name: "Singapore", code: "SIN", state: "Singapore", count: 178, type: "Flights", image: "/assets/destinations/singapore.jpg" },
+    { id: 7, name: "Goa", code: "GOI", state: "India", count: 245, type: "Flights", image: "/assets/destinations/goa.webp" },
+    { id: 8, name: "New Delhi", code: "DEL", state: "India", count: 410, type: "Flights", image: "/assets/destinations/delhi.webp" },
+    { id: 9, name: "Srinagar Kashmir", code: "SXR", state: "India", count: 112, type: "Flights", image: "/assets/destinations/kashmir.webp" },
+    { id: 10, name: "Leh Ladakh", code: "IXL", state: "India", count: 84, type: "Flights", image: "/assets/destinations/ladakh.webp" },
   ],
   bus: [
-    // Add placeholders if bus has destinations
+    { id: 1, name: "Manali", code: "MANALI", state: "Himachal Pradesh", count: 190, type: "Buses", image: "/assets/destinations/manali.webp" },
+    { id: 2, name: "Jaipur", code: "JAIPUR", state: "Rajasthan", count: 310, type: "Buses", image: "/assets/destinations/jaipur.webp" },
+    { id: 3, name: "Goa", code: "GOA", state: "Goa", count: 275, type: "Buses", image: "/assets/destinations/goa.webp" },
+    { id: 4, name: "Mumbai", code: "MUMBAI", state: "Maharashtra", count: 420, type: "Buses", image: "/assets/destinations/mumbai.webp" },
+    { id: 5, name: "New Delhi", code: "DELHI", state: "Delhi", count: 380, type: "Buses", image: "/assets/destinations/delhi.webp" },
+    { id: 6, name: "Kerala", code: "KOCHI", state: "Kerala", count: 165, type: "Buses", image: "/assets/destinations/kerala.webp" },
   ],
   hotels: [
-    { id: 1, name: "The Taj skyline, Dubai", location: "Downtown Burj Khalifa Street Dubai, 8489", rating: 8.9, reviews: "1.5k", price: "₹3,647", image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=400&h=300" },
-    { id: 2, name: "The Taj skyline, Dubai", location: "Downtown Burj Khalifa Street Dubai, 8489", rating: 8.9, reviews: "1.5k", price: "₹3,647", image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&q=80&w=400&h=300" },
-    { id: 3, name: "The Taj skyline, Dubai", location: "Downtown Burj Khalifa Street Dubai, 8489", rating: 8.9, reviews: "1.5k", price: "₹3,647", image: "https://images.unsplash.com/photo-1542314831-c6a420325142?auto=format&fit=crop&q=80&w=400&h=300" },
-  ]
+    { id: 1, name: "Goa Resorts", city: "Goa", state: "Coastal Stay", count: 420, type: "Hotels", image: "/assets/destinations/goa.webp" },
+    { id: 2, name: "Jaipur Palaces", city: "Jaipur", state: "Heritage Stay", count: 315, type: "Hotels", image: "/assets/destinations/jaipur.webp" },
+    { id: 3, name: "Mumbai Seafront", city: "Mumbai", state: "Luxury & Business", count: 510, type: "Hotels", image: "/assets/destinations/mumbai.webp" },
+    { id: 4, name: "Manali Cottages", city: "Manali", state: "Mountain Views", count: 230, type: "Hotels", image: "/assets/destinations/manali.webp" },
+    { id: 5, name: "Dubai Skyline", city: "Dubai", state: "UAE", count: 340, type: "Hotels", image: "/assets/destinations/dubai.jpg" },
+    { id: 6, name: "Bangkok Riverside", city: "Bangkok", state: "Thailand", count: 280, type: "Hotels", image: "/assets/destinations/bangkok.jpg" },
+    { id: 7, name: "Kashmir Houseboats", city: "Srinagar", state: "Jammu & Kashmir", count: 145, type: "Hotels", image: "/assets/destinations/kashmir.webp" },
+    { id: 8, name: "Singapore Marina", city: "Singapore", state: "Singapore", count: 260, type: "Hotels", image: "/assets/destinations/singapore.jpg" },
+  ],
 };
 
 export const offers = [
@@ -33,8 +51,8 @@ export const offers = [
 export const quickLinks = [
   { id: 1, title: "Running Status", icon: "Activity", to: "/train-status" },
   { id: 2, title: "PNR Status", icon: "Ticket", to: "/pnr-status" },
-  { id: 3, title: "Metro Ticket", icon: "Train", to: "/help" },
-  { id: 4, title: "Order Food On Train", icon: "Utensils", to: "/help" },
+  { id: 3, title: "Metro Ticket", icon: "Train", to: "/metro-ticket" },
+  { id: 4, title: "Order Food On Train", icon: "Utensils", to: "/order-food" },
   { id: 5, title: "Train by Name/No.", icon: "Search", to: "/trains/results" },
   { id: 6, title: "Seat Availability", icon: "Armchair", to: "/seat-availability" },
   { id: 7, title: "Tatkal Reservation", icon: "Clock", to: "/trains/results?quota=TQ" },

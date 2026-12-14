@@ -115,6 +115,9 @@ export default function ProfilePage() {
   const filledCount = completionFields.filter(Boolean).length;
   const completionPct = Math.round((filledCount / completionFields.length) * 100);
   const earnedRewardPoints = completionPct === 100 ? 150 : filledCount * 20;
+  const ringRadius = 38;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - completionPct / 100);
   const initials = getInitials(fullName || user.name);
 
   return (
@@ -128,7 +131,42 @@ export default function ProfilePage() {
         <main className="profile-main">
           {saved && <div className="save-banner" role="status"><ShieldCheck size={17}/> Your profile and emergency details have been saved.</div>}
           <section className="profile-summary panel">
-            <div className="profile-photo-wrap"><div className="profile-photo">{initials}</div><button aria-label="Change profile picture"><Camera size={16}/></button></div>
+            <div className="profile-photo-wrap" style={{ position: "relative", width: 88, height: 88, display: "grid", placeItems: "center" }}>
+              <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: "rotate(-90deg)" }}>
+                <circle cx="44" cy="44" r={ringRadius} fill="none" stroke="#e2e8f0" strokeWidth="6" />
+                <circle
+                  cx="44"
+                  cy="44"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={completionPct === 100 ? "#10b981" : "#2563eb"}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  style={{ transition: "stroke-dashoffset 0.35s ease" }}
+                />
+              </svg>
+              <div className="profile-photo" style={{ width: 64, height: 64 }}>{initials}</div>
+              <span
+                style={{
+                  position: "absolute",
+                  bottom: -4,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  background: completionPct === 100 ? "#059669" : "#1d4ed8",
+                  color: "#fff",
+                  fontSize: 10,
+                  fontWeight: 800,
+                  padding: "2px 7px",
+                  borderRadius: 99,
+                  border: "2px solid #fff",
+                }}
+              >
+                {completionPct}%
+              </span>
+              <button aria-label="Change profile picture"><Camera size={14}/></button>
+            </div>
             <div className="profile-summary-copy"><h2>{fullName || user.name}</h2><p><Mail size={14}/> {email || "Guest mode (Sign in to sync across devices)"}</p><span><ShieldCheck size={13}/> {completionPct === 100 ? "Safety Profile 100% Verified · +150 Safety Points Unlocked" : `Profile ${completionPct}% complete · ${earnedRewardPoints}/150 Safety Points`}</span></div>
             <button className="button button-outline"><Trash2 size={15}/> Remove Photo</button>
           </section>
