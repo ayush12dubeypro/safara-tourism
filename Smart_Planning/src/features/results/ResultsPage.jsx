@@ -17,7 +17,7 @@ function selectionFor(type, item, price) {
   if (type === 'hotels') {
     return { type, id: item.id, price, title: item.name, summary: `${item.location.name} · ${item.location.area}`, dateLabel: `Room from ${formatCurrency(price)}` };
   }
-  const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator;
+  const title = item.trainName || (item.airline ? `${item.airline} ${item.flightNumber || ''}`.trim() : '') || item.operator || item.name;
   return { type, id: item.id, price, title, summary: `${item.origin?.name || item.origin?.code} -> ${item.destination?.name || item.destination?.code}`, dateLabel: `${formatDateShort(item.departure.date)} · ${item.departure.time}` };
 }
 
@@ -139,7 +139,7 @@ const ResultsPage = ({ type }) => {
   const renderCard = (item) => {
     const rawPrice = getLowestFare(item) || item.fare;
     const price = scaleFare(rawPrice);
-    const title = item.trainName || `${item.airline} ${item.flightNumber}` || item.operator || item.name;
+    const title = item.trainName || (item.airline ? `${item.airline} ${item.flightNumber || ''}`.trim() : '') || item.operator || item.name;
     const isTrain = type === 'trains';
     const runsDaysList = Array.isArray(item.runningDays) && item.runningDays.length
       ? item.runningDays.map((d) => String(d).slice(0, 3))
@@ -217,7 +217,13 @@ const ResultsPage = ({ type }) => {
                       <span className="font-extrabold text-gray-900 text-sm">{formatCurrency(optionPrice)}</span>
                     </div>
                     <div className={`font-bold text-xs mt-2 ${isAvail ? 'text-emerald-700' : 'text-amber-700'}`}>{availStatus || (item.availableSeats ? `${item.availableSeats} seats left` : 'Instant Select')}</div>
-                    {option.availability?.count && <div className="text-[10px] font-semibold text-gray-500">{availStatus === 'AVAILABLE' ? `${option.availability.count} berths open` : `Position #${option.availability.count}`}</div>}
+                    {option.availability?.count && (
+                      <div className="text-[10px] font-semibold text-gray-500">
+                        {availStatus === 'AVAILABLE'
+                          ? `${option.availability.count} ${isTrain ? 'berths' : type === 'hotels' ? 'rooms' : 'seats'} open`
+                          : `Position #${option.availability.count}`}
+                      </div>
+                    )}
                   </button>
                 );
               })}
@@ -259,7 +265,7 @@ const ResultsPage = ({ type }) => {
         </nav>
       </header>
       <main className="max-w-[1400px] mx-auto px-4 md:px-6 mt-6">
-        {!providerMeta.live && <div className="mb-4"><ModeBanner /></div>}
+        {status === 'success' && !providerMeta.live && <div className="mb-4"><ModeBanner /></div>}
         {providerMeta.live && providerMeta.message && (
           <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
             {providerMeta.message}
