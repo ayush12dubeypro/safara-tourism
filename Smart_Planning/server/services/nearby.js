@@ -447,7 +447,7 @@ export async function findNearbyRecommendations(
         }))
         .slice(0, 6);
 
-  const nearbyFoodSpots = elements
+  let nearbyFoodSpots = elements
     .filter((el) => ['restaurant', 'cafe', 'fast_food'].includes(el.tags?.amenity))
     .map((el) => {
       const distanceKm = haversineKm(center.latitude, center.longitude, Number(el.lat), Number(el.lon));
@@ -460,6 +460,25 @@ export async function findNearbyRecommendations(
     })
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, 5);
+
+  if (!nearbyFoodSpots.length) {
+    try {
+      const osmFoodUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&q=${encodeURIComponent(`restaurant ${query || center.name}`)}`;
+      const osmFoods = await fetcher(osmFoodUrl, { headers: { 'User-Agent': 'SAFARA-Smart-Planning/1.0' } }).catch(() => null);
+      if (Array.isArray(osmFoods)) {
+        nearbyFoodSpots = osmFoods
+          .map((f) => {
+            const name = String(f.name || f.display_name || '').split(',')[0].trim();
+            const distanceKm = haversineKm(center.latitude, center.longitude, Number(f.lat), Number(f.lon));
+            return name ? { name, cuisine: 'Local Restaurant', distanceKm, travelEstimate: estimateTravel(distanceKm) } : null;
+          })
+          .filter(Boolean)
+          .slice(0, 5);
+      }
+    } catch {
+      /* fallback gracefully if offline */
+    }
+  }
 
   const stateGuide = getStateGuide(state || query || center.name, center.latitude, center.longitude);
 

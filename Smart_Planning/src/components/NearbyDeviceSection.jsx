@@ -232,12 +232,20 @@ export default function NearbyDeviceSection() {
                     <button
                       key={dish}
                       type="button"
-                      onClick={() => void fetchNearby({ q: `${dish} ${selectedState}`, state: selectedState })}
+                      onClick={() => void fetchNearby({ q: `${dish} ${query || selectedState}`, state: selectedState })}
                       className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors"
                     >
                       {dish}
                     </button>
                   ))}
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${stateGuide.famousFood[0]} near ${data?.center?.label || query || selectedState}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-700"
+                  >
+                    Map Food Spots
+                  </a>
                 </div>
               </div>
               <div className="text-xs text-gray-600 flex items-start gap-1.5">
