@@ -165,6 +165,29 @@ const UtilityPage = ({ kind }) => {
           </div>
           {submitted && !valid && <p className="text-red-600 text-sm font-semibold mt-3">{config.error}</p>}
 
+          {['/train-status', '/seat-availability', '/order-food', '/metro-ticket'].includes(kind) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-gray-500">Quick suggestions:</span>
+              {(kind === '/train-status'
+                ? ['12951 Tejas Raj', '12953 August Kranti', '12979 Jaipur SF']
+                : kind === '/seat-availability'
+                  ? ['MMCT to NDLS', 'BDTS to JWB', 'CSMT to PUNE']
+                  : kind === '/order-food'
+                    ? ['12951', '12953', '12124']
+                    : ['Marine Lines', 'Kanjurmarg', 'Bhandup', 'Bandra Kurla']
+              ).map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setValue(chip)}
+                  className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-semibold text-gray-700 hover:bg-blue-50 hover:border-blue-300"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+
           {kind === '/order-food' && (
             <div className="mt-6 space-y-3">
               <div className="flex items-center justify-between">

@@ -14,6 +14,22 @@ export const stations = [
   { code: 'LKO', name: 'Lucknow Charbagh', city: 'Lucknow', state: 'Uttar Pradesh', lat: 26.8318, lon: 80.9212, aliases: ['lucknow'] },
   { code: 'MAO', name: 'Madgaon Junction', city: 'Goa', state: 'Goa', lat: 15.2689, lon: 73.9693, aliases: ['goa', 'margao'] },
   { code: 'GHY', name: 'Guwahati Junction', city: 'Guwahati', state: 'Assam', lat: 26.1824, lon: 91.7506, aliases: ['guwahati'] },
+  { code: 'KVMG', name: 'Kanjurmarg', city: 'Mumbai', state: 'Maharashtra', lat: 19.1292, lon: 72.9277, aliases: ['kanjur marg', 'mumbai local'] },
+  { code: 'BND', name: 'Bhandup', city: 'Mumbai', state: 'Maharashtra', lat: 19.1422, lon: 72.9378, aliases: ['bhandup station', 'mumbai local'] },
+  { code: 'MEL', name: 'Marine Lines', city: 'Mumbai', state: 'Maharashtra', lat: 18.9446, lon: 72.8236, aliases: ['marine drive', 'mumbai western'] },
+  { code: 'CCG', name: 'Churchgate', city: 'Mumbai', state: 'Maharashtra', lat: 18.9322, lon: 72.8264, aliases: ['nariman point', 'mumbai western'] },
+  { code: 'DR', name: 'Dadar', city: 'Mumbai', state: 'Maharashtra', lat: 19.0178, lon: 72.8424, aliases: ['dadar central', 'dadar western'] },
+  { code: 'GC', name: 'Ghatkopar', city: 'Mumbai', state: 'Maharashtra', lat: 19.0858, lon: 72.9083, aliases: ['ghatkopar metro', 'mumbai central'] },
+  { code: 'VK', name: 'Vikhroli', city: 'Mumbai', state: 'Maharashtra', lat: 19.1118, lon: 72.9279, aliases: ['mumbai local'] },
+  { code: 'MLND', name: 'Mulund', city: 'Mumbai', state: 'Maharashtra', lat: 19.1726, lon: 72.9565, aliases: ['mumbai local'] },
+  { code: 'TNA', name: 'Thane', city: 'Thane', state: 'Maharashtra', lat: 19.186, lon: 72.9754, aliases: ['thane station'] },
+  { code: 'CLA', name: 'Kurla', city: 'Mumbai', state: 'Maharashtra', lat: 19.0652, lon: 72.8794, aliases: ['ltt', 'lokmanya tilak'] },
+  { code: 'ADH', name: 'Andheri', city: 'Mumbai', state: 'Maharashtra', lat: 19.1197, lon: 72.8464, aliases: ['mumbai western'] },
+  { code: 'BVI', name: 'Borivali', city: 'Mumbai', state: 'Maharashtra', lat: 19.2291, lon: 72.8573, aliases: ['mumbai western'] },
+  { code: 'BY', name: 'Byculla', city: 'Mumbai', state: 'Maharashtra', lat: 18.9756, lon: 72.8331, aliases: ['mumbai central'] },
+  { code: 'KYN', name: 'Kalyan Junction', city: 'Kalyan', state: 'Maharashtra', lat: 19.2351, lon: 73.1305, aliases: ['kalyan'] },
+  { code: 'VSH', name: 'Vashi', city: 'Navi Mumbai', state: 'Maharashtra', lat: 19.0628, lon: 72.9988, aliases: ['harbour line', 'navi mumbai'] },
+  { code: 'PNVL', name: 'Panvel Junction', city: 'Navi Mumbai', state: 'Maharashtra', lat: 18.9894, lon: 73.1202, aliases: ['panvel', 'navi mumbai'] },
 ];
 
 export const airports = [

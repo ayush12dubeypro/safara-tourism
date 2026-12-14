@@ -120,14 +120,49 @@ export async function searchLiveTrains({ from, to, date }) {
 export async function searchLiveStations(query) {
   const clean = String(query || '').trim();
   if (clean.length < 2) return [];
-  const payload = await fetchIrctcDev(`/trains/stations?q=${encodeURIComponent(clean)}`, 5000);
-  const rows = Array.isArray(payload.data) ? payload.data : [];
-  return rows.slice(0, 10).map((item) => ({
+  let rows = [];
+  try {
+    const payload = await fetchIrctcDev(`/trains/stations?q=${encodeURIComponent(clean)}`, 5000);
+    rows = Array.isArray(payload.data) ? payload.data : [];
+  } catch {
+    rows = [];
+  }
+  const mapped = rows.slice(0, 10).map((item) => ({
     code: String(item.code || '').toUpperCase(),
     name: String(item.name || item.code || ''),
     city: String(item.state || ''),
     state: String(item.state || ''),
   }));
+  if (mapped.length >= 3) return mapped;
+
+  try {
+    const osmUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&q=${encodeURIComponent(`${clean} railway station`)}`;
+    const osmRes = await fetch(osmUrl, {
+      headers: { 'User-Agent': 'SAFARA-Travel/1.0' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (osmRes.ok) {
+      const osmRows = await osmRes.json();
+      if (Array.isArray(osmRows)) {
+        for (const place of osmRows) {
+          const shortName = String(place.name || place.display_name || '').split(',')[0].trim();
+          if (!shortName) continue;
+          const codeGuess = shortName.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 4) || 'STN';
+          if (!mapped.some((m) => m.name.toLowerCase() === shortName.toLowerCase())) {
+            mapped.push({
+              code: codeGuess,
+              name: shortName,
+              city: String(place.display_name || '').split(',')[1]?.trim() || 'India',
+              state: String(place.display_name || '').split(',')[2]?.trim() || 'India',
+            });
+          }
+        }
+      }
+    }
+  } catch {
+    /* ignore Nominatim timeout and return IRCTC/local matches */
+  }
+  return mapped.slice(0, 10);
 }
 
 export async function checkLiveRunningStatus(trainQuery, date = '') {
