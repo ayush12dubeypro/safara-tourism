@@ -83,20 +83,30 @@ export default function ShortVideo({ short, isActive }: ShortVideoProps) {
 
   return (
     <div className="relative w-full h-full bg-gray-900 overflow-hidden cursor-pointer" onClick={togglePlay}>
-      <video
-        ref={videoRef}
-        src={resolvedVideo}
-        poster={resolvedPoster}
-        className="object-cover w-full h-full"
-        loop
-        playsInline
-        muted={isVideoMuted}
-        onError={() => {
-          if (!useFallbackMedia) setUseFallbackMedia(true);
-        }}
-        onPlay={handleVideoPlay}
-        onPause={handleVideoPause}
-      />
+      {short.youtubeId ? (
+        <iframe
+          src={`https://www.youtube.com/embed/${short.youtubeId}?autoplay=${isActive ? 1 : 0}&mute=${isVideoMuted ? 1 : 0}&loop=1&playlist=${short.youtubeId}&playsinline=1&rel=0`}
+          title={short.caption}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          className="w-full h-full border-0"
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          src={resolvedVideo}
+          poster={resolvedPoster}
+          className="object-cover w-full h-full"
+          loop
+          playsInline
+          muted={isVideoMuted}
+          onError={() => {
+            if (!useFallbackMedia) setUseFallbackMedia(true);
+          }}
+          onPlay={handleVideoPlay}
+          onPause={handleVideoPause}
+        />
+      )}
       
       {shouldRenderAudio && (
         <audio 
@@ -115,12 +125,12 @@ export default function ShortVideo({ short, isActive }: ShortVideoProps) {
         </div>
       )}
       
-      {/* Visible Sound Toggle right below nav tabs */}
+      {/* Visible Sound Toggle cleanly inside top-right corner below controls */}
       <button
         type="button"
         onClick={toggleMute}
         aria-label={isMuted ? 'Unmute short sound' : 'Mute short sound'}
-        className="absolute top-28 right-4 z-30 flex items-center gap-1.5 bg-black/60 hover:bg-black/80 rounded-full px-3 py-1.5 text-xs font-semibold text-white border border-white/20"
+        className="absolute top-16 right-3 z-30 flex items-center gap-1.5 bg-black/65 hover:bg-black/85 rounded-full px-3 py-1.5 text-xs font-semibold text-white border border-white/25"
       >
         {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         <span>{isMuted ? 'Sound Off' : 'Sound On'}</span>

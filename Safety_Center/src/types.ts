@@ -80,6 +80,8 @@ export interface SOSEvent {
   network: string;
   createdAt: string;
   resolvedAt?: string;
+  publicAlertUrl?: string;
+  fallbackMode?: string;
   deliveries: SOSDelivery[];
 }
 

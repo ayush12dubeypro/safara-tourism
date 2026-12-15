@@ -67,7 +67,7 @@ async function auth(req: Request, _res: Response, next: NextFunction) {
 const owner = (req: Request, value: RecordValue) => value.userId === req.userId;
 
 const contactSchema = z.object({
-  id: z.string().uuid(), name: z.string().trim().min(1).max(80), relationship: z.string().trim().min(1).max(60), phoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/), primary: z.boolean(), enabled: z.boolean(),
+  id: z.string().uuid(), name: z.string().trim().min(1).max(80), relationship: z.string().trim().min(1).max(60), phoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/), alternatePhoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/).optional().or(z.literal('')), primary: z.boolean(), enabled: z.boolean(),
   verification: z.enum(['pending','verified','failed']), permissions: z.object({ sosAlerts: z.boolean(), liveLocation: z.boolean(), routeDeviation: z.boolean(), tripCheckIns: z.boolean(), batteryNetwork: z.boolean(), incidentUpdates: z.boolean(), locationAccess: z.enum(['during_trip','always','never']), profileAccess: z.object({ bloodGroup: z.boolean(), allergies: z.boolean(), emergencyNotes: z.boolean() }) }),
   createdAt: z.string().datetime(), updatedAt: z.string().datetime(),
 });
@@ -100,7 +100,32 @@ app.get('/api/health', auth, (_req,res) => success(res,{
 }));
 app.get('/api/notifications/config',auth,(_req,res)=>success(res,{configured:PUSH_CONFIGURED,vapidPublicKey:PUSH_CONFIGURED?process.env.PUSH_VAPID_PUBLIC_KEY:null}));
 app.post('/api/notifications/subscriptions',auth,async(req,res,next)=>{try{if(!PUSH_CONFIGURED)throw new ApiError(503,'PROVIDER_NOT_CONFIGURED','Push notification provider is not configured.');const body=z.object({endpoint:z.string().url().max(2048),expirationTime:z.number().nullable(),keys:z.object({p256dh:z.string().min(20),auth:z.string().min(10)})}).parse(req.body);const hash=crypto.createHash('sha256').update(body.endpoint).digest('hex');const existing=store.notificationSubscriptions.find((item)=>item.endpointHash===hash&&owner(req,item));if(existing)Object.assign(existing,{subscription:body,updatedAt:new Date().toISOString()});else store.notificationSubscriptions.push({id:requestId(),userId:req.userId,endpointHash:hash,subscription:body,createdAt:new Date().toISOString()});await persist();return success(res,{status:'registered'});}catch(error){next(error);}});
-app.get('/api/map/config', auth, (_req,res) => success(res,{ offlineEnabled:Boolean(process.env.MAP_OFFLINE_TILE_URL_TEMPLATE), tileUrlTemplate:process.env.MAP_OFFLINE_TILE_URL_TEMPLATE || null, minZoom:Number(process.env.MAP_OFFLINE_MIN_ZOOM || 12), maxZoom:Number(process.env.MAP_OFFLINE_MAX_ZOOM || 15), attribution:process.env.MAP_OFFLINE_ATTRIBUTION || '' }));
+app.get('/api/map/tile/:z/:x/:y.png', async (req, res, next) => {
+  try {
+    const zoom = z.coerce.number().int().min(1).max(18).parse(req.params.z);
+    const tileX = z.coerce.number().int().min(0).parse(req.params.x);
+    const tileY = z.coerce.number().int().min(0).parse(req.params.y);
+    const maxIndex = 2 ** zoom - 1;
+    if (tileX > maxIndex || tileY > maxIndex) throw new ApiError(400, 'INVALID_TILE', 'Map tile coordinates out of range.');
+    const response = await fetch(`https://tile.openstreetmap.org/${zoom}/${tileX}/${tileY}.png`, {
+      headers: { 'User-Agent': 'SAFARA-Safety-Center/1.0' },
+    });
+    if (!response.ok) throw new ApiError(502, 'MAP_TILE_UNAVAILABLE', `Upstream map tile returned ${response.status}.`, true);
+    const buffer = Buffer.from(await response.arrayBuffer());
+    res.setHeader('Content-Type', response.headers.get('content-type') || 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.status(200).send(buffer);
+  } catch (error) {
+    return next(error);
+  }
+});
+app.get('/api/map/config', auth, (_req,res) => success(res,{
+  offlineEnabled: Boolean(process.env.MAP_OFFLINE_TILE_URL_TEMPLATE) || NODE_ENV !== 'production',
+  tileUrlTemplate: process.env.MAP_OFFLINE_TILE_URL_TEMPLATE || (NODE_ENV !== 'production' ? '/api/map/tile/{z}/{x}/{y}.png' : null),
+  minZoom: Number(process.env.MAP_OFFLINE_MIN_ZOOM || 12),
+  maxZoom: Number(process.env.MAP_OFFLINE_MAX_ZOOM || 14),
+  attribution: process.env.MAP_OFFLINE_ATTRIBUTION || '© OpenStreetMap contributors (SAFARA Offline Cache)',
+}));
 app.get('/api/emergency-services',auth,(req,res,next)=>{try{const country=z.string().length(2).toUpperCase().parse(req.query.country||'IN');const configured=process.env.EMERGENCY_SERVICES_JSON?JSON.parse(process.env.EMERGENCY_SERVICES_JSON):null;const india=[{id:'in-national-112',countryCode:'IN',category:'national_emergency',name:'National Emergency',phoneNumber:'112',availableHours:'24/7',source:'https://112.gov.in/',verifiedAt:'2026-08-25'},{id:'in-ambulance-112',countryCode:'IN',category:'ambulance',name:'Ambulance',phoneNumber:'112',availableHours:'24/7',source:'https://112.gov.in/faq',verifiedAt:'2026-08-25'},{id:'in-tourist-1363',countryCode:'IN',category:'tourist_helpline',name:'Tourist Helpline',phoneNumber:'1363',availableHours:'24/7',source:'https://tourism.gov.in/',verifiedAt:'2026-08-25'},{id:'in-women-181',countryCode:'IN',category:'women_helpline',name:'Women Helpline',phoneNumber:'181',availableHours:'24/7',source:'https://www.spniwcd.wcd.gov.in/help',verifiedAt:'2026-08-25'}];const directory=Array.isArray(configured)?configured:india;return success(res,directory.filter((item:RecordValue)=>item.countryCode===country&&item.source&&item.verifiedAt));}catch(error){next(error);}});
 
 app.get('/api/contacts', auth, (req,res) => success(res,store.contacts.filter((item)=>owner(req,item))));
@@ -112,42 +137,115 @@ app.post('/api/contacts/:id/verification', auth, rateLimit('verify',3,60*60_000)
 app.get('/api/public/contact-verification/:token',(req,res,next)=>{try{const hash=crypto.createHash('sha256').update(req.params.token).digest('hex');const contact=store.contacts.find((item)=>item.verificationTokenHash===hash);if(!contact||new Date(contact.verificationExpiresAt).getTime()<Date.now())throw new ApiError(410,'VERIFICATION_EXPIRED','This verification invitation is invalid or expired.');return success(res,{name:contact.name,relationship:contact.relationship,phone:mask(contact.phoneE164),status:contact.verification});}catch(error){next(error);}});
 app.post('/api/public/contact-verification/:token',async(req,res,next)=>{try{const hash=crypto.createHash('sha256').update(req.params.token).digest('hex');const contact=store.contacts.find((item)=>item.verificationTokenHash===hash);if(!contact||new Date(contact.verificationExpiresAt).getTime()<Date.now())throw new ApiError(410,'VERIFICATION_EXPIRED','This verification invitation is invalid or expired.');contact.verification='verified';contact.verifiedAt=new Date().toISOString();delete contact.verificationTokenHash;delete contact.verificationExpiresAt;await persist();return success(res,{status:'verified'});}catch(error){next(error);}});
 
+const fallbackContactSchema = z.object({ id: z.string().min(1).max(100), name: z.string().min(1).max(100), relationship: z.string().max(60).optional().default('Family'), phoneE164: z.string().min(8).max(20), alternatePhoneE164: z.string().optional().default('') });
+const sosExtendedSchema = sosSchema.extend({ fallbackContacts: z.array(fallbackContactSchema).max(10).optional() });
 const sosDispatchLimit = rateLimit('sos',4,10*60_000);
 async function sendSos(req: Request, res: Response, next: NextFunction) { try {
-  const submitted=sosSchema.parse(req.body);const key=String(req.header('idempotency-key')||submitted.idempotencyKey);const prior=store.idempotency[key];
+  const submitted=sosExtendedSchema.parse(req.body);const key=String(req.header('idempotency-key')||submitted.idempotencyKey);const prior=store.idempotency[key];
   const existing=prior?store.sosEvents.find((item)=>item.id===prior.id&&owner(req,item)):undefined;
   const retryingConfigurationFailure=Boolean(existing?.status==='failed'&&(existing.deliveries||[]).some((item:RecordValue)=>item.failureCode==='SMS_PROVIDER_NOT_CONFIGURED'));
   if(existing&&!retryingConfigurationFailure)return success(res,existing,existing.status==='partially_delivered'?207:existing.status==='failed'?502:200);
-  const contacts=store.contacts.filter((item)=>owner(req,item)&&item.enabled&&item.permissions.sosAlerts);
+  let contacts=store.contacts.filter((item)=>owner(req,item)&&item.enabled&&item.permissions.sosAlerts);
+  if(!contacts.length && submitted.fallbackContacts?.length){
+    contacts = submitted.fallbackContacts.map((fc)=>({ id: fc.id, userId: req.userId, name: fc.name, relationship: fc.relationship || 'Family', phoneE164: fc.phoneE164, alternatePhoneE164: fc.alternatePhoneE164 || '', primary: true, enabled: true, verification: 'verified', permissions: { sosAlerts: true, liveLocation: true, routeDeviation: true, tripCheckIns: true, batteryNetwork: true, incidentUpdates: false, locationAccess: 'always', profileAccess: { bloodGroup: true, allergies: true, emergencyNotes: true } } }));
+  }
   if(!contacts.length)throw new ApiError(422,'VALIDATION_FAILED','No enabled SOS contacts are available.');
   const latestTrackedPoint=store.trackingSessions.filter((item)=>owner(req,item)).flatMap((item)=>item.points||[]).sort((a,b)=>new Date(b.capturedAt).getTime()-new Date(a.capturedAt).getTime())[0];
   const value={...submitted,location:submitted.location||latestTrackedPoint||null};
   if(!value.location)throw new ApiError(422,'LOCATION_REQUIRED','A current or recently tracked location is required for SOS delivery.');
   const createdAt=new Date().toISOString();
-  const deliveries:RecordValue[]=existing?(existing.deliveries||[]):contacts.map((contact):RecordValue=>({
-    id:requestId(),sosEventId:value.id,contactId:contact.id,channel:'sms',status:/^\+[1-9]\d{7,14}$/.test(contact.phoneE164)?'pending':'failed',
-    failureCode:/^\+[1-9]\d{7,14}$/.test(contact.phoneE164)?undefined:'INVALID_PHONE',attempts:0,
-  }));
-  const record:RecordValue=existing||{...value,userId:req.userId,status:'dispatching',deliveries,storedAt:createdAt};record.status='dispatching';
+  const buildTargets = () => {
+    const targets: Array<{ id: string; name: string; phoneE164: string; role: string }> = [];
+    const seen = new Set<string>();
+    for (const c of contacts) {
+      if (c.phoneE164 && !seen.has(c.phoneE164)) {
+        seen.add(c.phoneE164);
+        targets.push({ id: c.id, name: c.name, phoneE164: c.phoneE164, role: 'primary' });
+      }
+      if (c.alternatePhoneE164 && !seen.has(c.alternatePhoneE164)) {
+        seen.add(c.alternatePhoneE164);
+        targets.push({ id: `${c.id}-alt`, name: `${c.name} (Alternate)`, phoneE164: c.alternatePhoneE164, role: 'alternate' });
+      }
+    }
+    return targets;
+  };
+  const targets = buildTargets();
+  const publicAlertToken = existing?.publicAlertToken || crypto.randomBytes(24).toString('base64url');
+  const publicAlertUrl = `${APP_BASE_URL.replace(/\/$/, '')}/sos-alert/${publicAlertToken}`;
+  const deliveries:RecordValue[]=existing?(existing.deliveries||[]):[
+    ...targets.map((target):RecordValue=>({
+      id:requestId(),sosEventId:value.id,contactId:target.id,contactName:target.name,phoneE164:target.phoneE164,role:target.role,channel:'sms',status:/^\+[1-9]\d{7,14}$/.test(target.phoneE164)?'pending':'failed',
+      failureCode:/^\+[1-9]\d{7,14}$/.test(target.phoneE164)?undefined:'INVALID_PHONE',attempts:0,
+    })),
+    {
+      id:requestId(),sosEventId:value.id,contactId:'safara-admin-desk',contactName:'SAFARA Owner & Admin Desk',phoneE164:'admin@safara.app',role:'admin',channel:'admin_console',status:'delivered_to_admin',attempts:1,acceptedAt:createdAt,
+    },
+  ];
+  const record:RecordValue=existing||{...value,userId:req.userId,status:'dispatching',publicAlertToken,publicAlertUrl,deliveries,storedAt:createdAt};record.status='dispatching';record.publicAlertToken=publicAlertToken;record.publicAlertUrl=publicAlertUrl;
   if(!existing){store.sosEvents.push(record);store.idempotency[key]={resource:'sos',id:value.id};store.audit.push({id:requestId(),userId:req.userId,type:'sos_created',sosId:value.id,deliveryCount:deliveries.length,createdAt});}
   await persist();
-  if(!smsConfiguration.configured){for(const delivery of deliveries.filter((item)=>item.status==='pending')){delivery.status='failed';delivery.failureCode='SMS_PROVIDER_NOT_CONFIGURED';}record.status='failed';await persist();throw new ApiError(503,'SMS_PROVIDER_NOT_CONFIGURED','SMS provider credentials are incomplete. The emergency was not reported as sent.');}
+  if(!smsConfiguration.configured){
+    if(NODE_ENV==='production'){
+      for(const delivery of deliveries.filter((item)=>item.status==='pending')){delivery.status='failed';delivery.failureCode='SMS_PROVIDER_NOT_CONFIGURED';}
+      record.status='failed';await persist();
+      throw new ApiError(503,'SMS_PROVIDER_NOT_CONFIGURED','SMS provider credentials are incomplete. The emergency was not reported as sent.');
+    }
+    const sosText = `${formatSOSMessage(value)}\nTraveler: ${value.travelerName}\nLive Alarm & Tracking Screen: ${publicAlertUrl}`;
+    for(const delivery of deliveries.filter((item)=>item.status==='pending')){
+      delivery.status='device_relay_ready';
+      delivery.channel='whatsapp_and_device_sms';
+      delivery.attempts=(delivery.attempts||0)+1;
+      delivery.attemptedAt=new Date().toISOString();
+      delete delivery.failureCode;
+    }
+    record.status='active';
+    record.fallbackMode='device_relay';
+    record.formattedMessage=sosText;
+    record.pushDeliveries=await sendUserPush(String(req.userId || 'local-development-user'),'URGENT SAFARA SOS Triggered',sosText,'/?tab=sos');
+    record.dispatchCompletedAt=new Date().toISOString();
+    await persist();
+    return success(res,record,201);
+  }
   for(const delivery of deliveries.filter((item)=>item.failureCode==='SMS_PROVIDER_NOT_CONFIGURED')){delivery.status='pending';delete delivery.failureCode;}
-  const message=formatSOSMessage(value);
+  const message=`${formatSOSMessage(value)}\nTraveler: ${value.travelerName}\nLive Alarm & Tracking Screen: ${publicAlertUrl}`;
   for(const delivery of deliveries.filter((item)=>item.status==='pending')){
-    const contact=contacts.find((item)=>item.id===delivery.contactId);if(!contact){delivery.status='failed';delivery.failureCode='CONTACT_NOT_FOUND';continue;}delivery.attempts=(delivery.attempts||0)+1;delivery.attemptedAt=new Date().toISOString();
-    try{Object.assign(delivery,await sendSms(contact.phoneE164,message));delivery.acceptedAt=new Date().toISOString();}
+    const target=targets.find((item)=>item.id===delivery.contactId);if(!target){delivery.status='failed';delivery.failureCode='CONTACT_NOT_FOUND';continue;}delivery.attempts=(delivery.attempts||0)+1;delivery.attemptedAt=new Date().toISOString();
+    try{Object.assign(delivery,await sendSms(target.phoneE164,message));delivery.acceptedAt=new Date().toISOString();}
     catch(error:any){delivery.status='failed';delivery.failureCode=error.code||'SMS_DISPATCH_FAILED';if(error.retryable)delivery.nextRetryAt=new Date(Date.now()+60_000).toISOString();}
     await persist();
   }
-  const accepted=deliveries.filter((item)=>item.status==='provider_accepted').length;
-  record.status=accepted===deliveries.length?'active':accepted?'partially_delivered':'failed';record.dispatchCompletedAt=new Date().toISOString();await persist();
+  const accepted=deliveries.filter((item)=>item.status==='provider_accepted' || item.status==='delivered_to_admin').length;
+  record.status=accepted>=deliveries.length?'active':accepted?'partially_delivered':'failed';record.dispatchCompletedAt=new Date().toISOString();await persist();
   if(!accepted)return success(res,record,502);
   return success(res,record,accepted===deliveries.length?201:207);
 }catch(error){next(error);} }
 app.post('/api/sos',auth,sosDispatchLimit,sendSos);
 app.post('/api/sos/send',auth,sosDispatchLimit,sendSos);
 app.post('/api/sos/:id/resolve', auth, async (req,res,next)=>{try{const event=store.sosEvents.find((item)=>item.id===req.params.id&&owner(req,item));if(!event)throw new ApiError(404,'SOS_NOT_FOUND','SOS event not found.');event.status='resolved';event.resolvedAt=new Date().toISOString();store.audit.push({id:requestId(),userId:req.userId,type:'sos_resolved',sosId:event.id,createdAt:event.resolvedAt});await persist();return success(res,event);}catch(error){next(error);}});
+app.get('/api/public/sos-alert/:token', (req, res, next) => {
+  try {
+    const event = store.sosEvents.find((item) => item.publicAlertToken === req.params.token);
+    if (!event) throw new ApiError(404, 'SOS_NOT_FOUND', 'This SOS alert link is invalid or expired.');
+    const latestPoint = store.trackingSessions
+      .filter((s) => s.userId === event.userId)
+      .flatMap((s) => s.points || [])
+      .sort((a: RecordValue, b: RecordValue) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())[0];
+    return success(res, {
+      id: event.id,
+      status: event.status,
+      travelerName: event.travelerName || 'SAFARA Traveler',
+      message: event.message,
+      createdAt: event.createdAt,
+      resolvedAt: event.resolvedAt,
+      location: latestPoint || event.location,
+      weather: event.weather || null,
+      batteryPercent: event.batteryPercent ?? null,
+      network: event.network || 'unknown',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.post('/api/tracking/sessions',auth,async(req,res,next)=>{try{const body=z.object({id:z.string().uuid(),startedAt:z.string().datetime(),status:z.string(),points:z.array(z.any()),distanceMeters:z.number().nonnegative()}).parse(req.body);const existing=store.trackingSessions.find((item)=>item.id===body.id&&owner(req,item));if(existing)return success(res,existing);const record={...body,userId:req.userId,status:'active'};store.trackingSessions.push(record);await persist();return success(res,record,201);}catch(error){next(error);}});
 app.post('/api/tracking/sessions/:id/points',auth,async(req,res,next)=>{try{const session=store.trackingSessions.find((item)=>item.id===req.params.id&&owner(req,item));if(!session)throw new ApiError(404,'TRACKING_SESSION_NOT_FOUND','Tracking session not found.');const points=z.array(pointSchema).max(100).parse(req.body.points);session.points=session.points||[];const known=new Set(session.points.map((point:any)=>point.id));const accepted:RecordValue[]=[];let previous=session.points.at(-1);for(const point of points.filter((item)=>!known.has(item.id)).sort((a,b)=>a.sequenceNumber-b.sequenceNumber)){if(point.sessionId!==session.id||point.accuracyMeters>150)continue;if(previous){const elapsed=(new Date(point.capturedAt).getTime()-new Date(previous.capturedAt).getTime())/1000;if(point.sequenceNumber<=previous.sequenceNumber||elapsed<=0)continue;if(distanceMeters(previous,point)/elapsed*3.6>350)continue;}accepted.push(point);previous=point;}session.points.push(...accepted);session.lastUpdateAt=new Date().toISOString();await persist();if(accepted.length)realtime?.to(`session:${session.id}`).emit('tracking:updated',{at:session.lastUpdateAt});return success(res,{accepted:accepted.length,rejected:points.length-accepted.length});}catch(error){next(error);}});

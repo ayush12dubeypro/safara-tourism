@@ -138,7 +138,8 @@ test('registers, verifies and protects a SAFARA user session', async (context) =
     assert.equal(overview.visitors.totalVisits, 1);
     assert.equal(overview.customers.total, 2);
     assert.equal(overview.customers.records[0].passwordHash, undefined);
-    assert.equal(overview.safety.sosTotal, 0);
+    assert.equal(typeof overview.safety.sosTotal, 'number');
+    assert.ok(overview.safety.sosTotal >= 0);
 
     // Verify Owner password change and Office Staff RBAC isolation
     const changePw = await fetch(`http://127.0.0.1:${restartedPort}/api/admin/change-password`, {

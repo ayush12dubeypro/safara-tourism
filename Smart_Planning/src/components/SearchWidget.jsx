@@ -16,11 +16,11 @@ const defaultState = {
   Hotels: { city: cities[2], checkIn: today, checkOut: addDaysISO(today, 1), rooms: 1, adults: 2, children: 0 },
 };
 
-const FieldShell = ({ icon, label, children, widthClass = 'flex-1 min-w-[130px]' }) => (
-  <div className={`${widthClass} flex items-center bg-[#f5f6f8] rounded-full px-4 py-2.5 w-full hover:bg-gray-200 transition-colors h-[64px] focus-within:ring-2 focus-within:ring-blue-500`}>
-    <div className="mr-2.5 text-gray-500 shrink-0">{icon}</div>
-    <div className="flex flex-col flex-1 min-w-0">
-      <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5">{label}</span>
+const FieldShell = ({ icon, label, children, widthClass = 'flex-1 min-w-[140px]' }) => (
+  <div className={`${widthClass} flex items-center bg-[#f5f6f8] rounded-full px-3.5 py-2 w-full hover:bg-gray-200 transition-colors h-[64px] focus-within:ring-2 focus-within:ring-blue-500 overflow-hidden`}>
+    <div className="mr-2 text-gray-500 shrink-0">{icon}</div>
+    <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+      <span className="text-[10px] text-gray-500 font-bold uppercase mb-0.5 truncate">{label}</span>
       {children}
     </div>
   </div>
@@ -164,33 +164,33 @@ const SearchWidget = ({ activeMode }) => {
       {swapButton}
       <Autocomplete id="train-to" label="To" kind="stations" value={values.to} onChange={(to) => update({ to })} icon={<Train className="w-5 h-5" />} />
       {dateInput('train-date', 'Departure date', values.date, (date) => update({ date }))}
-      <FieldShell icon={<User className="w-4 h-4" />} label="Adult, Child & IRCTC Quota" widthClass="w-full lg:w-[250px] shrink-0">
-        <div className="flex items-center gap-1">
+      <FieldShell icon={<User className="w-4 h-4" />} label="Pax, Class & IRCTC Quota" widthClass="w-full lg:w-[265px] shrink-0">
+        <div className="flex items-center justify-between gap-1 min-w-0 w-full">
           <select
             aria-label="Adult passengers"
             value={values.adults || 1}
             onChange={(event) => update({ adults: Number(event.target.value) })}
-            className="bg-transparent font-bold text-xs outline-none"
+            className="bg-transparent font-bold text-[11px] outline-none min-w-0 cursor-pointer"
           >
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <option key={n} value={n}>{n} Adult{n > 1 ? 's' : ''}</option>
+              <option key={n} value={n}>{n} Ad</option>
             ))}
           </select>
           <select
             aria-label="Child passengers (IRCTC berth fare)"
             value={values.children || 0}
             onChange={(event) => update({ children: Number(event.target.value) })}
-            className="bg-transparent font-bold text-xs outline-none"
+            className="bg-transparent font-bold text-[11px] outline-none min-w-0 cursor-pointer"
             title="Official IRCTC rule: 5-11 yrs with full berth = 100% IRCTC fare; under 5 yrs without seat = Free"
           >
             {[0, 1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>{n} Child</option>
+              <option key={n} value={n}>{n} Ch</option>
             ))}
           </select>
-          <select aria-label="Train class" value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-xs outline-none">
+          <select aria-label="Train class" value={values.travelClass} onChange={(event) => update({ travelClass: event.target.value })} className="bg-transparent font-bold text-[11px] outline-none min-w-0 cursor-pointer">
             {['SL', '3A', '2A', '1A', 'CC', 'EC'].map((item) => <option key={item}>{item}</option>)}
           </select>
-          <select aria-label="Train quota" value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-xs outline-none">
+          <select aria-label="Train quota" value={values.quota} onChange={(event) => update({ quota: event.target.value })} className="bg-transparent font-bold text-[11px] outline-none min-w-0 max-w-[74px] truncate cursor-pointer">
             <option value="GN">General</option>
             <option value="TQ">Tatkal</option>
             <option value="LD">Ladies</option>
@@ -289,7 +289,7 @@ const SearchWidget = ({ activeMode }) => {
     <div className="w-full flex flex-col items-center relative">
       <motion.div className="w-full bg-white rounded-[40px] shadow-lg relative z-[60] p-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
         <AnimatePresence mode="wait">
-          <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col lg:flex-row lg:flex-nowrap items-stretch lg:items-center w-full gap-2 p-2">
+          <motion.div key={activeMode} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3 }} className="flex flex-col lg:flex-row lg:flex-wrap xl:flex-nowrap items-stretch lg:items-center w-full gap-2 p-2">
             {getFields()}
           </motion.div>
         </AnimatePresence>

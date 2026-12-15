@@ -23,6 +23,10 @@ export default function SafaraAssistantWidget({
   onTriggerSOS: (message?: string, transcript?: string, language?: VoiceLanguageCode) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(true);
+  const [dockSide, setDockSide] = useState<'left' | 'right'>('left');
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragState = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
   const [seniorMode, setSeniorMode] = useState(true);
   const [speakReplies, setSpeakReplies] = useState(true);
   const [listening, setListening] = useState(false);
@@ -190,10 +194,36 @@ export default function SafaraAssistantWidget({
     speech.start();
   };
 
-  const fontSize = seniorMode ? '16px' : '14px';
+  const fontSize = seniorMode ? '14px' : '13px';
+
+  const startDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragState.current = { active: true, startX: e.clientX, startY: e.clientY, origX: dragOffset.x, origY: dragOffset.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!dragState.current.active) return;
+    setDragOffset({
+      x: dragState.current.origX + (e.clientX - dragState.current.startX),
+      y: dragState.current.origY + (e.clientY - dragState.current.startY),
+    });
+  };
+  const endDrag = () => {
+    dragState.current.active = false;
+  };
 
   return (
-    <div style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 1100, fontFamily: 'inherit' }}>
+    <div
+      style={{
+        position: 'fixed',
+        left: dockSide === 'left' ? 14 : undefined,
+        right: dockSide === 'right' ? 84 : undefined,
+        bottom: 14,
+        transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
+        zIndex: 2500,
+        fontFamily: 'inherit',
+      }}
+    >
       {!open ? (
         <button
           type="button"
@@ -202,82 +232,124 @@ export default function SafaraAssistantWidget({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            padding: '12px 16px',
+            gap: 6,
+            padding: '9px 13px',
             borderRadius: 999,
-            border: 'none',
+            border: '1px solid rgba(255,255,255,0.2)',
             background: '#0f172a',
             color: '#fff',
             fontWeight: 700,
-            fontSize: 14,
-            boxShadow: '0 10px 25px rgba(15,23,42,0.3)',
+            fontSize: 12,
+            boxShadow: '0 8px 20px rgba(15,23,42,0.28)',
             cursor: 'pointer',
           }}
         >
-          <Bot size={18} />
-          <span>SAFARA AI &amp; Voice SOS</span>
+          <Bot size={16} />
+          <span>Voice SOS</span>
         </button>
       ) : (
         <section
           aria-label="SAFARA Senior and Women Safety AI Assistant"
           style={{
-            width: 'min(390px, calc(100vw - 32px))',
-            maxHeight: 'min(580px, calc(100vh - 32px))',
+            width: 'min(330px, calc(100vw - 28px))',
+            maxHeight: compact ? 'min(300px, calc(100vh - 100px))' : 'min(420px, calc(100vh - 84px))',
             display: 'flex',
             flexDirection: 'column',
-            borderRadius: 18,
+            borderRadius: 14,
             background: '#ffffff',
-            border: '2px solid #0f172a',
-            boxShadow: '0 20px 45px rgba(15,23,42,0.32)',
+            border: '1.5px solid #0f172a',
+            boxShadow: '0 16px 36px rgba(15,23,42,0.28)',
             overflow: 'hidden',
             fontSize,
           }}
         >
           <header
+            onPointerDown={startDrag}
+            onPointerMove={onDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            title="Drag to move anywhere on screen"
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '12px 14px',
+              padding: '8px 10px',
               background: '#0f172a',
               color: '#fff',
+              cursor: 'grab',
+              userSelect: 'none',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Bot size={18} />
-              <strong>SAFARA ReAct AI</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+              <Bot size={16} />
+              <strong>SAFARA AI</strong>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDockSide((s) => (s === 'left' ? 'right' : 'left'));
+                  setDragOffset({ x: 0, y: 0 });
+                }}
+                title="Switch left/right side"
+                style={{
+                  padding: '2px 6px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(255,255,255,0.35)',
+                  background: 'transparent',
+                  color: '#fff',
+                  fontSize: 11,
+                  cursor: 'pointer',
+                }}
+              >
+                {dockSide === 'left' ? 'Move →' : '← Move'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCompact((v) => !v)}
+                title="Toggle compact/tall height"
+                style={{
+                  padding: '2px 6px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(255,255,255,0.35)',
+                  background: compact ? '#2563eb' : 'transparent',
+                  color: '#fff',
+                  fontSize: 11,
+                  cursor: 'pointer',
+                }}
+              >
+                {compact ? 'Expand' : 'Short'}
+              </button>
               <button
                 type="button"
                 onClick={() => setSeniorMode((v) => !v)}
                 style={{
-                  padding: '4px 8px',
-                  borderRadius: 8,
+                  padding: '2px 6px',
+                  borderRadius: 6,
                   border: '1px solid rgba(255,255,255,0.35)',
-                  background: seniorMode ? '#2563eb' : 'transparent',
+                  background: seniorMode ? '#1d4ed8' : 'transparent',
                   color: '#fff',
-                  fontSize: 12,
+                  fontSize: 11,
                   cursor: 'pointer',
                 }}
               >
-                {seniorMode ? '60+ Senior: ON' : 'Senior: OFF'}
+                {seniorMode ? '60+' : 'Std'}
               </button>
               <button
                 type="button"
                 aria-label={speakReplies ? 'Mute voice readout' : 'Enable voice readout'}
                 onClick={() => setSpeakReplies((v) => !v)}
-                style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 3 }}
               >
-                {speakReplies ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                {speakReplies ? <Volume2 size={14} /> : <VolumeX size={14} />}
               </button>
               <button
                 type="button"
-                aria-label="Close assistant"
+                aria-label="Minimize assistant"
                 onClick={() => setOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 3 }}
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
           </header>

@@ -2,6 +2,7 @@ export type TravelShort = {
   id: string;
   creatorId: string;
   videoUrl: string;
+  youtubeId?: string;
   thumbnailUrl?: string;
   
   audioMode: "original" | "soundtrack" | "silent";

@@ -11,6 +11,8 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
   const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
   const [testSig, setTestSig] = useState('');
+  const [upiRef, setUpiRef] = useState('');
+  const [sandboxAck, setSandboxAck] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
 
   if (!item) return null;
@@ -46,6 +48,44 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
 
   const confirmPayment = async () => {
     if (!order) return;
+    if (order.gateway === 'razorpay' && window.Razorpay && order.razorpay_key_id) {
+      setLoading(true);
+      setError('');
+      const rzp = new window.Razorpay({
+        key: order.razorpay_key_id,
+        amount: amountInr * 100,
+        currency: 'INR',
+        name: 'SAFARA Travel',
+        description: item.title,
+        order_id: order.razorpay_order_id || order.order_id,
+        prefill: { name: travellerName, contact: phone },
+        handler: async (response) => {
+          await finalizeVerification(response.razorpay_payment_id, response.razorpay_signature);
+        },
+        modal: {
+          ondismiss: () => {
+            setLoading(false);
+            setError('Razorpay payment window closed before payment completed. Booking was NOT confirmed.');
+          },
+        },
+      });
+      rzp.open();
+      return;
+    }
+
+    const cleanedUtr = upiRef.trim();
+    if (!cleanedUtr && !sandboxAck) {
+      setError('Payment has NOT been completed. Complete UPI transfer and enter your 12-digit UTR/Ref ID (or enable Sandbox Test mode for demo testing) before confirming.');
+      return;
+    }
+    if (cleanedUtr && cleanedUtr.length < 6) {
+      setError('Enter a valid UPI Transaction / UTR Reference ID (at least 6 characters).');
+      return;
+    }
+    await finalizeVerification(cleanedUtr || 'pay_test_001', testSig || 'live_manual_upi');
+  };
+
+  const finalizeVerification = async (paymentId, signature) => {
     setLoading(true);
     setError('');
     try {
@@ -54,13 +94,13 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: order.order_id,
-          paymentId: testSig ? 'pay_test_001' : `pay_safara_${Date.now().toString(36)}`,
-          signature: testSig || 'live_manual_upi',
+          paymentId,
+          signature,
         }),
       });
       const verifyJson = await verifyRes.json();
       if (!verifyRes.ok || !verifyJson.ok) {
-        throw new Error(verifyJson.message || 'Payment verification failed.');
+        throw new Error(verifyJson.message || 'Payment verification failed. Booking NOT confirmed.');
       }
 
       const tripRecord = {
@@ -72,6 +112,7 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
         amountInr,
         paymentMethod: method,
         paymentOrderId: order.order_id,
+        paymentTransactionId: paymentId,
         paymentStatus: verifyJson.order?.status || 'paid',
         confirmedAt: new Date().toISOString(),
         plan: {
@@ -194,8 +235,26 @@ export default function SafaraDirectCheckout({ item, onConfirmed }) {
             <strong className="uppercase">{order.gateway}</strong>
           </div>
           {order.upi_intent && (
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-700 break-all">
-              <strong>UPI Deep Link:</strong> {order.upi_intent}
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2 text-xs text-slate-700">
+              <div className="break-all"><strong>UPI Deep Link:</strong> {order.upi_intent}</div>
+              <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                Payment is required BEFORE ticket confirmation. Enter your UPI UTR/Transaction ID after paying, or use Razorpay Test keys in .env.
+              </div>
+              <input
+                type="text"
+                value={upiRef}
+                onChange={(e) => setUpiRef(e.target.value)}
+                placeholder="Enter 12-digit UPI UTR / Transaction ID (e.g. 431209876543)"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-900"
+              />
+              <label className="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sandboxAck}
+                  onChange={(e) => setSandboxAck(e.target.checked)}
+                />
+                <span>Demo / Sandbox Test Mode (no real money deducted — marks test order paid)</span>
+              </label>
             </div>
           )}
           <div className="flex flex-wrap gap-2">

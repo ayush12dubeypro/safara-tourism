@@ -116,6 +116,41 @@ function LegacyHeader() {
 function Header() {
   const { user, signOut } = useAuth();
   const initials = getInitials(user.name);
+  const [completionPct, setCompletionPct] = useState(() => {
+    const fields = [
+      user.name?.trim(),
+      user.email?.trim(),
+      user.phone?.trim(),
+      user.homeLocation?.trim(),
+      user.emergencyContactName?.trim(),
+      user.emergencyPhone?.trim(),
+      user.bloodGroup?.trim(),
+    ];
+    return Math.round((fields.filter(Boolean).length / fields.length) * 100);
+  });
+
+  useEffect(() => {
+    let cached: Record<string, string> = {};
+    try {
+      const raw = window.localStorage.getItem("safara_profile_v1");
+      if (raw) cached = JSON.parse(raw);
+    } catch { /* ignore */ }
+    const fields = [
+      (user.name || cached.fullName || cached.name || "").trim(),
+      (user.email || cached.email || "").trim(),
+      (user.phone || cached.phone || "").trim(),
+      (user.homeLocation || cached.homeLocation || "").trim(),
+      (user.emergencyContactName || cached.emergencyContactName || "").trim(),
+      (user.emergencyPhone || cached.emergencyPhone || "").trim(),
+      (user.bloodGroup || cached.bloodGroup || "").trim(),
+    ];
+    setCompletionPct(Math.round((fields.filter(Boolean).length / fields.length) * 100));
+  }, [user]);
+
+  const ringRadius = 19;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - completionPct / 100);
+
   return (
     <header className="dashboard-header">
       <div className="header-title-wrap">
@@ -142,10 +177,51 @@ function Header() {
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><button className="profile-button" aria-label="Open profile options"><span className="avatar">{initials}</span><span className="profile-name">{user.name}</span><ChevronDown size={16} /></button></DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild>
+            <button className="profile-button" aria-label="Open profile options">
+              <span style={{ position: "relative", width: 44, height: 44, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: "rotate(-90deg)" }}>
+                  <circle cx="22" cy="22" r={ringRadius} fill="none" stroke="#dbeafe" strokeWidth="3.5" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r={ringRadius}
+                    fill="none"
+                    stroke={completionPct === 100 ? "#10b981" : "#2563eb"}
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    style={{ transition: "stroke-dashoffset 0.35s ease" }}
+                  />
+                </svg>
+                <span className="avatar" style={{ width: 32, height: 32, fontSize: 12 }}>{initials}</span>
+                <span
+                  style={{
+                    position: "absolute",
+                    bottom: -4,
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    background: completionPct === 100 ? "#059669" : "#1d4ed8",
+                    color: "#fff",
+                    fontSize: 9,
+                    fontWeight: 800,
+                    lineHeight: 1,
+                    padding: "2px 4px",
+                    borderRadius: 999,
+                    border: "1.5px solid #fff",
+                  }}
+                >
+                  {completionPct}%
+                </span>
+              </span>
+              <span className="profile-name">{user.name}</span>
+              <ChevronDown size={16} />
+            </button>
+          </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My account</DropdownMenuLabel><DropdownMenuSeparator />
-            <DropdownMenuItem asChild><Link href="/profile">Profile &amp; settings</Link></DropdownMenuItem>
+            <DropdownMenuLabel>My account ({completionPct}% complete)</DropdownMenuLabel><DropdownMenuSeparator />
+            <DropdownMenuItem asChild><Link href="/profile">Profile &amp; settings ({completionPct}%)</Link></DropdownMenuItem>
             <DropdownMenuItem asChild><Link href="/profile">Privacy</Link></DropdownMenuItem>
             <DropdownMenuItem onClick={() => void signOut()}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>

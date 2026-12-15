@@ -12,7 +12,7 @@ interface SOSController {
   beginHold: () => void; cancelHold: () => void; activate: (message?: string, transcript?: string, language?: VoiceLanguageCode) => Promise<void>; resolve: () => Promise<void>;
 }
 
-export function EmergencySOSPage({ location, weather, contacts, outboxReady, providers, sos, onEnableGps, onOpenContacts }: { location: LocationState; weather: WeatherSnapshot | null; contacts: EmergencyContact[]; outboxReady: boolean; providers: { sms: string; storage: string; auth: string }; sos: SOSController; onEnableGps: () => Promise<LocationSample|null>; onOpenContacts: () => void }) {
+export function EmergencySOSPage({ location, weather, contacts, outboxReady, providers, sos, onEnableGps, onOpenContacts, onOpenOfflineMaps }: { location: LocationState; weather: WeatherSnapshot | null; contacts: EmergencyContact[]; outboxReady: boolean; providers: { sms: string; storage: string; auth: string }; sos: SOSController; onEnableGps: () => Promise<LocationSample|null>; onOpenContacts: () => void; onOpenOfflineMaps: () => void }) {
   const [flash, setFlash] = useState(true); const [vibration, setVibration] = useState(true); const [siren, setSiren] = useState(true);
   const [screenFlash, setScreenFlash] = useState(false);
   const [message, setMessage] = useState('I need help near my current location.');
@@ -158,6 +158,7 @@ export function EmergencySOSPage({ location, weather, contacts, outboxReady, pro
   const cancelRecording = () => { recordingActive.current = false; if (recorder && recorder.state !== 'inactive') { recorder.onstop = null; recorder.stop(); } recognition.current?.abort(); recognition.current = null; void recordContext.current?.close(); recordContext.current = null; stream.current?.getTracks().forEach((track) => track.stop()); setRecorder(null); setRecordingState('idle'); setRecordSeconds(0); setAudioUrl('');setTranscript('');finalTranscript.current='';keywordTriggered.current=false;setVoiceStatus('Voice trigger is off.'); };
 
   const readyContacts = contacts.filter((contact) => contact.enabled && contact.permissions.sosAlerts);
+  const allSosNumbers = Array.from(new Set(readyContacts.flatMap((c) => [c.phoneE164, c.alternatePhoneE164].filter(Boolean) as string[])));
   const gpsReadinessLabel=location.sample?`GPS ${location.status==='stale'?'cached':'ready'}`:location.status==='requesting'?'Requesting location permission…':location.status==='denied'?'GPS blocked — allow in browser':location.error?.includes('insecure')?'GPS needs localhost or HTTPS':location.status==='unsupported'?'GPS unsupported in this browser':'Tap to enable GPS';
   const readiness = [
     { label: gpsReadinessLabel, ok: Boolean(location.sample), action: !location.sample && location.status !== 'requesting' ? onEnableGps : undefined, icon: MapPin },
@@ -172,40 +173,108 @@ export function EmergencySOSPage({ location, weather, contacts, outboxReady, pro
       <article className="card map-card">
         <div className="map-badge"><span />{active ? 'EMERGENCY TRACKING' : location.sample ? 'LIVE LOCATION' : 'GPS NOT ENABLED'}</div>
         <MapPanel location={location.sample} points={[]} layer={sosLayer} onRequestLocation={()=>{void onEnableGps();}} />
-        <div className="map-side-controls"><button aria-label="Map layers" onClick={()=>setLayerModal(true)}>▱<small>Layers</small></button><button onClick={onEnableGps} aria-label="Refresh GPS tracking">◎<small>Track</small></button><button disabled title="Manage offline maps from Live Monitoring">☁<small>Offline</small></button><button onClick={onEnableGps}>⌾<small>Recenter</small></button></div>
+        <div className="map-side-controls"><button aria-label="Map layers" onClick={()=>setLayerModal(true)}>▱<small>Layers</small></button><button onClick={onEnableGps} aria-label="Refresh GPS tracking">◎<small>Track</small></button><button onClick={onOpenOfflineMaps} aria-label="Download offline maps" title="Download & manage offline maps">☁<small>Offline</small></button><button onClick={onEnableGps}>⌾<small>Recenter</small></button></div>
         <div className="map-metrics"><span><small>Coordinates</small><b>{formatCoordinates(location.sample)}</b></span><span><small>GPS Accuracy</small><b>{location.sample ? `± ${location.sample.accuracyMeters} m` : '—'}</b></span><span><small>Weather</small><b>{weather ? `${weather.temperatureC}°C · ${weather.condition}` : 'Unavailable'}</b></span><span><small>Last Sync</small><b>{location.sample ? new Date(location.sample.capturedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</b></span></div>
       </article>
 
       <article className="card sos-control-card">
+        {active && (
+          <button
+            type="button"
+            onClick={() => {
+              audioAdapter.stop();
+              vibrationAdapter.stop();
+              torchAdapter.off();
+              setScreenFlash(false);
+              void sos.resolve();
+            }}
+            style={{
+              width: '100%',
+              marginBottom: 8,
+              padding: '10px 12px',
+              borderRadius: 8,
+              border: '2px solid #991b1b',
+              background: '#0f172a',
+              color: '#fff',
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <Square size={15} />
+            <span>STOP SOS &amp; SILENCE ALARM</span>
+          </button>
+        )}
         <div className="hold-ring" style={{ '--progress': `${sos.progress * 3.6}deg` } as React.CSSProperties}>
-          <button className={`main-sos ${active ? 'active' : ''}`} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); sos.beginHold(); }} onPointerUp={sos.cancelHold} onPointerCancel={sos.cancelHold} onKeyDown={(event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); sos.beginHold(); } }} onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') sos.cancelHold(); }} aria-label="Press and hold SOS for three seconds"><Siren /><b>SOS</b></button>
+          <button
+            className={`main-sos ${active ? 'active' : ''}`}
+            onClick={active ? () => { audioAdapter.stop(); vibrationAdapter.stop(); torchAdapter.off(); setScreenFlash(false); void sos.resolve(); } : undefined}
+            onPointerDown={!active ? (event) => { event.currentTarget.setPointerCapture(event.pointerId); sos.beginHold(); } : undefined}
+            onPointerUp={!active ? sos.cancelHold : undefined}
+            onPointerCancel={!active ? sos.cancelHold : undefined}
+            onKeyDown={!active ? (event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); sos.beginHold(); } } : undefined}
+            onKeyUp={!active ? (event) => { if (event.key === ' ' || event.key === 'Enter') sos.cancelHold(); } : undefined}
+            aria-label={active ? 'Tap to stop active SOS alarm and resolve' : 'Press and hold SOS for three seconds'}
+          >
+            {active ? <Square /> : <Siren />}
+            <b style={active ? { fontSize: 18 } : undefined}>{active ? 'STOP' : 'SOS'}</b>
+          </button>
         </div>
-        <p className="hold-label">{statusLabel}</p>
+        <p className="hold-label">{active ? 'SOS ACTIVE — TAP STOP TO SILENCE & RESOLVE' : statusLabel}</p>
         <div className="readiness-list">{readiness.map(({ label, ok, action, icon: Icon }) => <button key={label} onClick={action} disabled={!action} className={ok ? 'ok' : 'warn'}><Icon /><span>{label}</span>{ok ? <Check /> : <XCircle />}</button>)}</div>
         {sos.error && <div className="inline-error">{sos.error}</div>}
-        {sos.event?.deliveries.length ? <div className="delivery-list">{sos.event.deliveries.map((delivery) => <div key={delivery.id}><span>{contacts.find((contact) => contact.id === delivery.contactId)?.name || 'Contact'}</span><b className={`delivery-${delivery.status}`}>{delivery.status.replaceAll('_', ' ')}</b></div>)}</div> : null}
+        {(sos.event as any)?.fallbackMode === 'device_relay' && (
+          <div style={{ marginTop: 6, padding: '6px 8px', borderRadius: 6, background: '#ecfdf5', border: '1px solid #86efac', color: '#166534', fontSize: 10, lineHeight: 1.35 }}>
+            <strong>SOS Active (Device Relay &amp; Live Tracking):</strong> Carrier SMS gateway keys are not in <code>.env</code> yet — tap WhatsApp or SMS below to notify your relatives &amp; yourself right away.
+          </div>
+        )}
+        {sos.event?.deliveries.length ? <div className="delivery-list">{sos.event.deliveries.map((delivery: any) => <div key={delivery.id}><span>{delivery.contactName || contacts.find((contact) => contact.id === delivery.contactId)?.name || 'Contact'}</span><b className={`delivery-${delivery.status}`}>{String(delivery.status).replaceAll('_', ' ')}</b></div>)}</div> : null}
         <div className="direct-family-alerts" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%', marginTop: 8 }}>
-          <a
-            className="button danger full"
-            href={`sms:${readyContacts.map((contact) => contact.phoneE164).join(',')}?body=${encodeURIComponent(`URGENT SOS! ${message}${location.sample ? ` My live location: https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : ''}`)}`}
-          >
-            SMS Family Now ({readyContacts.length})
-          </a>
-          {readyContacts[0] && (
-            <>
-              <a className="button primary full" href={`tel:${readyContacts[0].phoneE164}`}>
-                Call {readyContacts[0].name}
-              </a>
-              <a
-                className="button secondary full"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={`https://wa.me/${readyContacts[0].phoneE164.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`URGENT SOS! ${message}${location.sample ? ` Location: https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : ''}`)}`}
-              >
-                WhatsApp {readyContacts[0].name}
-              </a>
-            </>
-          )}
+          {(() => {
+            const traveler = sos.event?.travelerName || 'SAFARA Traveler';
+            const liveLink = sos.event?.publicAlertUrl ? `\nOpen Blinking Alarm & Live Map: ${sos.event.publicAlertUrl}` : '';
+            const mapPin = location.sample ? `\nLive GPS Location: https://maps.google.com/?q=${location.sample.latitude},${location.sample.longitude}` : '';
+            const fullText = `URGENT DANGER SOS — ${traveler} needs help!\n"${message}"${mapPin}${liveLink}`;
+            return (
+              <>
+                <a
+                  className="button danger full"
+                  href={`sms:${allSosNumbers.join(',')}?body=${encodeURIComponent(fullText)}`}
+                >
+                  SMS All ({allSosNumbers.length}: Primary &amp; Alternate)
+                </a>
+                {readyContacts[0] && (
+                  <>
+                    <a className="button primary full" href={`tel:${readyContacts[0].phoneE164}`}>
+                      Call {readyContacts[0].name}
+                    </a>
+                    <a
+                      className="button secondary full"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={`https://wa.me/${readyContacts[0].phoneE164.replace(/[^\d]/g, '')}?text=${encodeURIComponent(fullText)}`}
+                    >
+                      WhatsApp {readyContacts[0].name} (Live Alert Link)
+                    </a>
+                    {readyContacts[0].alternatePhoneE164 && (
+                      <a
+                        className="button secondary full"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={`https://wa.me/${readyContacts[0].alternatePhoneE164.replace(/[^\d]/g, '')}?text=${encodeURIComponent(fullText)}`}
+                      >
+                        WhatsApp Alternate ({readyContacts[0].alternatePhoneE164})
+                      </a>
+                    )}
+                  </>
+                )}
+              </>
+            );
+          })()}
           <div style={{ display: 'flex', gap: 8, width: '100%' }}>
             <a className="button secondary" style={{ flex: 1, textAlign: 'center' }} href="tel:112">Call 112</a>
             <a className="button secondary" style={{ flex: 1, textAlign: 'center' }} href="tel:181">Women 181</a>

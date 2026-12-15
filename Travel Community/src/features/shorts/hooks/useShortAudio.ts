@@ -23,7 +23,13 @@ export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', a
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ambientCtxRef = useRef<AudioContext | null>(null);
 
+  const intervalRef = useRef<number | null>(null);
+
   const stopAmbient = useCallback(() => {
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
     if (ambientCtxRef.current) {
       ambientCtxRef.current.close().catch(() => {});
       ambientCtxRef.current = null;
@@ -36,16 +42,26 @@ export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', a
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
       ambientCtxRef.current = ctx;
-      const gain = ctx.createGain();
-      gain.gain.value = 0.035;
-      gain.connect(ctx.destination);
-      [261.63, 329.63, 392.0].forEach((freq) => {
+      const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63];
+      let step = 0;
+      const playNote = () => {
+        if (!ambientCtxRef.current || ambientCtxRef.current.state === 'closed') return;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.03, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
         osc.connect(gain);
-        osc.start();
-      });
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.9);
+        step += 1;
+      };
+      playNote();
+      intervalRef.current = window.setInterval(playNote, 950);
     } catch {
       /* AudioContext unavailable */
     }
@@ -118,6 +134,6 @@ export function useShortAudio(audioMode: 'original' | 'soundtrack' | 'silent', a
     audioRef,
     syncPlay,
     syncPause,
-    shouldRenderAudio: audioMode === 'soundtrack' && isActive
+    shouldRenderAudio: audioMode === 'soundtrack' && Boolean(audioUrl) && isActive
   };
 }

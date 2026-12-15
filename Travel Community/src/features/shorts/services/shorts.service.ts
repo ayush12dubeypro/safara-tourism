@@ -3,7 +3,6 @@ import { TravelShort, User, Comment } from '../types/shorts.types';
 import { CURRENT_USER } from './current-user.service';
 
 export const shortsService = {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async getFeed(
     type: 'For You' | 'Following' | 'Nearby' | 'Trending' = 'For You',
     page: number = 1,
@@ -11,13 +10,24 @@ export const shortsService = {
   ): Promise<TravelShort[]> {
     const db = await getDB();
     if (!db) return [];
-    
-    // In a real app, this would query based on type. 
-    // For local dev, we just return all shorts sorted by createdAt desc, with pagination.
+
     const allShorts = await db.getAllFromIndex('shorts', 'by-created');
-    const sorted = allShorts.reverse(); // Newest first
+    const tourismOnly = allShorts.filter((s) => {
+      const text = `${s.caption || ''} ${s.category || ''} ${s.destination?.name || ''}`;
+      return !/\b(fish|tuna|market|digging|sewing|pottery|banana|football|laundry|laundromat|grocer|vegetable)\b/i.test(text);
+    });
+    let filtered = tourismOnly.reverse();
+    if (type === 'Following') {
+      const following = await db.getAll('follows');
+      const ids = new Set(following.map((f: any) => f.followingId || f.id));
+      const matched = filtered.filter((s) => ids.has(s.creatorId));
+      filtered = matched.length > 0 ? matched : filtered.slice().reverse();
+    } else if (type === 'Nearby') {
+      const indiaFirst = filtered.filter((s) => /india|konkan|goa|manali|kerala|jaipur|mumbai|himachal/i.test(`${s.destination?.name || ''} ${s.destination?.country || ''} ${s.caption || ''}`));
+      filtered = indiaFirst.length > 0 ? indiaFirst : filtered;
+    }
     const startIndex = (page - 1) * limit;
-    return sorted.slice(startIndex, startIndex + limit);
+    return filtered.slice(startIndex, startIndex + limit);
   },
 
   async likeShort(shortId: string): Promise<void> {
